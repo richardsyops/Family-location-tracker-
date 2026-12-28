@@ -45,12 +45,12 @@ To revoke access, set the member's `approved/{uid}` value to `false` or remove i
 
 Node.js 20 or newer is required for the lightweight checks:
 
-\`\`\`bash
+```bash
 npm test
 npm run check
-\`\`\`
+```
 
-GitHub Actions runs both checks on pushes and pull requests to \`main\`.
+GitHub Actions runs both checks on pushes and pull requests to `main`.
 
 ## Run locally
 
