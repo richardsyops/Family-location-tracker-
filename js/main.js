@@ -1,6 +1,6 @@
 // Start only after authentication and explicit admin approval.
 import { requireApproval } from './auth.js';
-import { setSession, setUserName } from './session.js';
+import { setSession } from './session.js';
 import { initMap, updateOtherMarkers } from './map.js';
 import { startLocationSharing, listenToFamily, onPosition, setEmergencyStatus, updateUserName } from './location.js';
 import { renderFamilySidebar } from './sidebar.js';
