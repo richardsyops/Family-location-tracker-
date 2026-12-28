@@ -1,72 +1,24 @@
-# Family Live Location Tracker
+# Archived: Family Live Location Tracker (legacy mirror)
 
-A consent-based family location-sharing prototype built with vanilla JavaScript, Leaflet and Firebase Realtime Database.
+> **ARCHIVED — NOT THE SOURCE OF TRUTH**
 
-## What works
+This repository is **not the source of truth** and should not be used for new development, Firebase configuration or deployment.
 
-- Email/password sign-in and an admin approval gate.
-- Live GPS sharing while the approved member keeps the app open.
-- A family sidebar with last-seen state and map focus.
-- SOS status visible to other approved family members.
-- Database rules that restrict location reads to approved accounts and location writes to each member's own record.
+## Canonical project
 
-The Games and shake-detection controls are intentionally marked as coming soon; they are not wired up yet.
+- **Source repository:** https://github.com/Team-Daredevil/Family-location-tracker-
+- **Live application:** https://family-location-tracker.vercel.app
 
-## Firebase setup
+All code changes, Firebase Realtime Database rules, custom-claim administration, Cloud Functions and release instructions belong in the canonical repository.
 
-1. In Firebase Console, enable **Authentication → Email/Password**.
-2. Create a **Realtime Database** in the configured project.
-3. Deploy the included rules:
+## Important security warning
 
-   ```bash
-   npm install -g firebase-tools
-   firebase login
-   firebase deploy --only database
-   ```
+The Firebase setup instructions previously documented in this legacy repository used an older `admins/{uid}` data model. They are obsolete and do not match the current canonical security rules, which use trusted Firebase Authentication custom claims.
 
-4. Open **Authentication → Users**, create your own account in the app, and copy its Firebase UID.
-5. In **Realtime Database → Data**, manually create this first-admin record:
+**Do not follow the old admin-seeding instructions in this repository.** In particular, do not create an `admins/{uid}` record or deploy these legacy rules to the production Firebase project.
 
-   ```json
-   {
-     "admins": {
-       "YOUR_FIREBASE_UID": true
-     }
-   }
-   ```
+Use the canonical repository's current README and safety playbook for setup. Its first-admin bootstrap command requires a verified Firebase Auth UID, trusted Application Default Credentials and an explicit typed confirmation.
 
-   Replace the placeholder with your actual UID. Client-side rules do not permit users to add themselves as admins.
-6. In the database, set `approved/YOUR_FIREBASE_UID` to `true` so your admin account can enter the map.
-7. When another person requests access, find their UID in Authentication → Users and set `approved/THEIR_UID` to `true`. Their pending request is visible to admins under `pending`.
+## Historical contents
 
-To revoke access, set the member's `approved/{uid}` value to `false` or remove it. Also delete `locations/{uid}` if their last known location should no longer remain in the database.
-
-## Verify the JavaScript
-
-Node.js 20 or newer is required for the lightweight checks:
-
-```bash
-npm test
-npm run check
-```
-
-GitHub Actions runs both checks on pushes and pull requests to `main`.
-
-## Run locally
-
-Geolocation requires HTTPS or localhost. From the repository root:
-
-```bash
-python3 -m http.server 8000
-```
-
-Open [http://localhost:8000](http://localhost:8000). Allow location permission only if you intend to share your location with the approved group.
-
-## Privacy and security
-
-- Location sharing starts only after sign-in and explicit admin approval.
-- Approved members can read the shared locations; each member can write only their own location record.
-- The Firebase web configuration in `js/config.js` is a client identifier, not a server secret. Realtime Database rules are the security boundary.
-- Do not add passwords, service-account keys or Admin SDK credentials to this repository.
-- Use this only with informed consent from every person whose location is shared. Closing the page stops GPS updates; the last stored point remains until removed or overwritten.
-- SOS is a visible status signal, not an emergency-services dispatch system. Contact local emergency services directly when immediate help is needed.
+The files in this repository are retained for reference only. They may not match the deployed application or the current security model.
