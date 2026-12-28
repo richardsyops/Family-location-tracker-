@@ -1,5 +1,5 @@
 // Read the current GPS fix, publish it for approved family members and expose it to UI features.
-import { db } from './firebase.js';
+import { db, auth } from './firebase.js';
 import { getUserId, getUserName, setUserName } from './session.js';
 import { updateMyPosition } from './map.js';
 
@@ -22,12 +22,13 @@ function locationRef() {
   return db.ref('locations/' + getUserId());
 }
 
-export function updateUserName(name) {
+export async function updateUserName(name) {
   const cleanName = String(name || '').trim().slice(0, 40);
-  if (!cleanName) return Promise.reject(new Error('Enter a name first.'));
+  if (!cleanName) throw new Error('Enter a name first.');
+  if (auth.currentUser) await auth.currentUser.updateProfile({ displayName: cleanName });
   setUserName(cleanName);
-  if (lastLat === null) return Promise.resolve();
-  return locationRef().update({ name: cleanName });
+  if (lastLat === null) return;
+  await locationRef().update({ name: cleanName });
 }
 
 export function setEmergencyStatus(active) {
