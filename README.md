@@ -1,6 +1,6 @@
 # Archived: Family Live Location Tracker (legacy mirror)
 
-<badge>ARCHIVED</badge>
+> **ARCHIVED — NOT THE SOURCE OF TRUTH**
 
 This repository is **not the source of truth** and should not be used for new development, Firebase configuration or deployment.
 
