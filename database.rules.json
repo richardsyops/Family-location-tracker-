@@ -23,7 +23,7 @@
       ".read": "auth != null && root.child('approved').child(auth.uid).val() === true",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && root.child('approved').child(auth.uid).val() === true",
-        ".validate": "newData.hasChildren(['name', 'lat', 'lng', 'timestamp', 'sos']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('lat').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lng').isNumber() && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180 && newData.child('timestamp').isNumber() && newData.child('sos').isBoolean() && (!newData.child('sosAt').exists() || newData.child('sosAt').isNumber()) && (!newData.child('accuracy').exists() || newData.child('accuracy').isNumber())"
+        ".validate": "newData.hasChildren(['name', 'lat', 'lng', 'timestamp', 'sos']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 40 && newData.child('lat').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lng').isNumber() && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180 && newData.child('timestamp').isNumber() && newData.child('sos').isBoolean() && (!newData.child('sosAt').exists() || newData.child('sosAt').isNumber()) && (!newData.child('accuracy').exists() || newData.child('accuracy').isNumber() && newData.child('accuracy').val() >= 0)"
       }
     },
     "games": {
