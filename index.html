@@ -1,71 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Family Live Location Tracker</title>
-
-<!-- Leaflet CSS (third-party) -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
-<!-- Our own styles, one file per area of the app -->
-<link rel="stylesheet" href="css/base.css" />
-<link rel="stylesheet" href="css/map.css" />
-<link rel="stylesheet" href="css/sidebar.css" />
-<link rel="stylesheet" href="css/games.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, follow">
+  <meta http-equiv="refresh" content="0; url=https://family-location-tracker.vercel.app">
+  <link rel="canonical" href="https://family-location-tracker.vercel.app">
+  <title>Family Tracker moved</title>
+  <style>
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;background:#101713;color:#f3f6f2;font:16px/1.6 system-ui,sans-serif}
+    main{width:min(100%,560px);padding:clamp(28px,6vw,56px);border:1px solid #355344;border-radius:18px;background:#18251e}
+    p{color:#c1d1c6}
+    a{color:#8fe0a8}
+  </style>
 </head>
 <body>
-
-<div id="status">Getting your location...</div>
-<button id="sidebar-toggle">☰ Family</button>
-<button id="games-btn">🎮 Games</button>
-
-<div id="sidebar" class="hidden">
-  <h3>Family Members <button id="edit-name-btn">✏️ Edit my name</button></h3>
-  <ul id="sidebar-list"></ul>
-</div>
-
-<div id="games-modal" class="hidden">
-  <div id="games-modal-inner">
-    <button id="games-close-btn">✕ Close</button>
-
-    <div id="games-menu">
-      <h2>🎮 Games</h2>
-      <button class="game-menu-btn" id="open-ttt-btn">⭕ Tic-Tac-Toe</button>
-      <button class="game-menu-btn" id="open-treasure-btn">🗺️ Treasure Hunt</button>
-    </div>
-
-    <div id="ttt-view" class="hidden">
-      <button class="game-back-btn" id="ttt-back-btn">← Back</button>
-      <h2>⭕ Tic-Tac-Toe</h2>
-      <div id="ttt-status">Loading...</div>
-      <div id="ttt-board"></div>
-      <button class="game-menu-btn" id="ttt-new-btn">Start New Game</button>
-    </div>
-
-    <div id="treasure-view" class="hidden">
-      <button class="game-back-btn" id="treasure-back-btn">← Back</button>
-      <h2>🗺️ Treasure Hunt</h2>
-      <div id="treasure-status">Loading...</div>
-      <div id="treasure-distance"></div>
-      <button class="game-menu-btn" id="treasure-start-btn">Hide Treasure Here (become host)</button>
-      <button class="game-menu-btn" id="treasure-cancel-btn">Cancel Hunt</button>
-    </div>
-  </div>
-</div>
-
-<div id="map"></div>
-<button id="sos-btn">🆘 SOS</button>
-<button id="shake-btn">⚪ Shock Detection OFF</button>
-
-<!-- Third-party libraries. These create global names: L (Leaflet) and firebase -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-
-<!-- Our code: one entry point, it imports everything else -->
-<script type="module" src="js/main.js"></script>
-
+  <main>
+    <p>FAMILY LOCATION TRACKER</p>
+    <h1>This legacy copy has moved.</h1>
+    <p>The maintained application and current security model live in the canonical Team-Daredevil repository.</p>
+    <p><a href="https://family-location-tracker.vercel.app">Open the current Family Tracker →</a></p>
+    <p><a href="https://github.com/Team-Daredevil/Family-location-tracker-">View the canonical source repository</a></p>
+  </main>
 </body>
 </html>
