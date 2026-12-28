@@ -2,7 +2,7 @@
 import { requireApproval } from './auth.js';
 import { setSession } from './session.js';
 import { initMap, updateOtherMarkers } from './map.js';
-import { startLocationSharing, listenToFamily, onPosition, setEmergencyStatus, updateUserName } from './location.js';
+import { startLocationSharing, listenToFamily, onPosition, setEmergencyStatus, updateUserName, stopLocationSharing } from './location.js';
 import { renderFamilySidebar } from './sidebar.js';
 
 async function start() {
@@ -10,6 +10,7 @@ async function start() {
   setSession(user);
   initMap();
   startLocationSharing();
+  window.addEventListener('pagehide', stopLocationSharing, { once: true });
 
   const sidebar = document.getElementById('sidebar');
   const sidebarToggle = document.getElementById('sidebar-toggle');
