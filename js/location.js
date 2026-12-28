@@ -76,11 +76,12 @@ export async function startLocationSharing() {
         accuracy: Number.isFinite(accuracy) ? accuracy : null,
         timestamp: Date.now(),
         sos: sosActive
+      }).then(() => {
+        positionListeners.forEach((callback) => callback(lat, lng));
       }).catch((error) => {
         statusEl.textContent = 'Location sync failed. Check your connection and database rules.';
         console.error('Location sync failed:', error);
       });
-      positionListeners.forEach((callback) => callback(lat, lng));
     },
     (error) => {
       statusEl.textContent = 'Location error: ' + error.message;
