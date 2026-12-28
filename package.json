@@ -1,0 +1,13 @@
+{
+  "name": "family-live-location-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check js/main.js && node --check js/auth.js && node --check js/firebase.js && node --check js/location.js && node --check js/map.js && node --check js/session.js && node --check js/sidebar.js && node --check js/config.js && node --check js/utils/time.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
