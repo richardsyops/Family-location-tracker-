@@ -41,6 +41,17 @@ The Games and shake-detection controls are intentionally marked as coming soon; 
 
 To revoke access, set the member's `approved/{uid}` value to `false` or remove it. Also delete `locations/{uid}` if their last known location should no longer remain in the database.
 
+## Verify the JavaScript
+
+Node.js 20 or newer is required for the lightweight checks:
+
+\`\`\`bash
+npm test
+npm run check
+\`\`\`
+
+GitHub Actions runs both checks on pushes and pull requests to \`main\`.
+
 ## Run locally
 
 Geolocation requires HTTPS or localhost. From the repository root:
