@@ -7,6 +7,7 @@ let lastLat = null;
 let lastLng = null;
 let watchId = null;
 let heartbeatId = null;
+let sosActive = false;
 const positionListeners = [];
 
 export function getLastPosition() {
@@ -36,16 +37,24 @@ export function setEmergencyStatus(active) {
   return locationRef().update({
     sos: active === true,
     ...(active === true ? { sosAt: Date.now() } : { sosAt: null })
+  }).then(() => {
+    sosActive = active === true;
   });
 }
 
-export function startLocationSharing() {
+export async function startLocationSharing() {
   const statusEl = document.getElementById('status');
   if (!navigator.geolocation) {
     statusEl.textContent = 'Geolocation is not supported by this browser.';
     return;
   }
   if (watchId !== null) return;
+  try {
+    const savedLocation = await locationRef().once('value');
+    sosActive = savedLocation.child('sos').val() === true;
+  } catch (error) {
+    console.warn('Could not restore SOS state:', error.message);
+  }
 
   watchId = navigator.geolocation.watchPosition(
     (position) => {
@@ -66,7 +75,7 @@ export function startLocationSharing() {
         lng,
         accuracy: Number.isFinite(accuracy) ? accuracy : null,
         timestamp: Date.now(),
-        sos: false
+        sos: sosActive
       }).catch((error) => {
         statusEl.textContent = 'Location sync failed. Check your connection and database rules.';
         console.error('Location sync failed:', error);
