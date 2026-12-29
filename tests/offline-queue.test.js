@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  enqueueOfflineAction,
+  getOfflineActionCount,
+  flushOfflineActions
+} from '../js/offline-queue.js';
+
+function useStorage(callback) {
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  globalThis.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); }
+  };
+  try { callback(); } finally {
+    if (previous === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previous;
+  }
+}
+
+test('offline queue stores one latest action per user and type', () => {
+  useStorage(() => {
+    assert.equal(enqueueOfflineAction('user-a', 'location', { lat: 1, lng: 2 }, 1000), true);
+    assert.equal(enqueueOfflineAction('user-a', 'location', { lat: 3, lng: 4 }, 2000), true);
+    assert.equal(enqueueOfflineAction('user-b', 'checkin', { status: 'safe' }, 2000), true);
+    assert.equal(getOfflineActionCount('user-a'), 1);
+    assert.equal(getOfflineActionCount('user-b'), 1);
+    assert.equal(enqueueOfflineAction('../other', 'sos', {}, 2000), true);
+    assert.equal(enqueueOfflineAction('user-a', 'unknown', {}, 2000), false);
+  });
+});
+
+test('offline queue expires actions and does not send another user action', async () => {
+  await useStorage(async () => {
+    enqueueOfflineAction('user-a', 'location', { lat: 1, lng: 2 }, 1000);
+    enqueueOfflineAction('user-b', 'checkin', { status: 'safe' }, 1000);
+    let locationSent = 0;
+    const sent = await flushOfflineActions('user-a', {
+      location: async () => { locationSent += 1; }
+    }, 2000);
+    assert.equal(sent, 1);
+    assert.equal(locationSent, 1);
+    assert.equal(getOfflineActionCount('user-a'), 0);
+    assert.equal(getOfflineActionCount('user-b'), 1);
+  });
+});
+
+test('offline SOS requires explicit confirmation before sending', async () => {
+  await useStorage(async () => {
+    enqueueOfflineAction('user-a', 'sos', { name: 'Member' }, 1000);
+    let sent = false;
+    const first = await flushOfflineActions('user-a', {
+      confirmSOS: async () => false,
+      sos: async () => { sent = true; }
+    }, 2000);
+    assert.equal(first, 0);
+    assert.equal(sent, false);
+    assert.equal(getOfflineActionCount('user-a'), 0);
+  });
+});
+
+test('failed queued actions remain available for a later retry', async () => {
+  await useStorage(async () => {
+    enqueueOfflineAction('user-a', 'checkin', { status: 'safe' }, 1000);
+    await flushOfflineActions('user-a', {
+      checkin: async () => { throw new Error('network'); }
+    }, 2000);
+    assert.equal(getOfflineActionCount('user-a'), 1);
+  });
+});
