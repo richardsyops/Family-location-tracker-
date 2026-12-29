@@ -2,12 +2,14 @@ import { db } from './firebase.js';
 import { getUserName } from './session.js';
 import { getLastPosition } from './location.js';
 import { getSosHoldState } from './utils/safety.js';
+import { enqueueOfflineAction, removeOfflineAction } from './offline-queue.js';
 
 const button = document.getElementById('sos-btn');
 const label = document.getElementById('sos-label');
 const banner = document.getElementById('sos-alert');
 let currentUid = null;
 let ownAlertActive = false;
+let ownAlertQueued = false;
 let previousActive = new Set();
 let firstSnapshot = true;
 let holdTimer = null;
@@ -23,6 +25,12 @@ export function initSos(user) {
   });
   button.addEventListener('click', () => {
     if (ignoreNextClick) { ignoreNextClick = false; return; }
+    if (ownAlertQueued) {
+      removeOfflineAction(currentUid, 'sos');
+      ownAlertQueued = false;
+      renderOwnButton();
+      return;
+    }
     if (ownAlertActive) cancelOwnAlert();
   });
   renderOwnButton();
@@ -59,12 +67,22 @@ function cancelHold() {
   progressTimer = null;
   button.classList.remove('holding');
   button.style.setProperty('--hold-progress', '0');
-  if (!ownAlertActive) label.textContent = 'HOLD FOR SOS';
+  if (ownAlertQueued) label.textContent = 'SOS SAVED OFFLINE · CANCEL';
+  else if (!ownAlertActive) label.textContent = 'HOLD FOR SOS';
 }
 
 async function activateSos() {
   if (!currentUid || ownAlertActive) return;
-  if (!navigator.onLine) { label.textContent = 'OFFLINE · SOS NOT SENT'; return; }
+  if (!navigator.onLine) {
+    const position = getLastPosition();
+    enqueueOfflineAction(currentUid, 'sos', {
+      name: getUserName(),
+      ...(position ? { lat: position.lat, lng: position.lng } : {})
+    });
+    ownAlertQueued = true;
+    renderOwnButton();
+    return;
+  }
   button.disabled = true;
   label.textContent = 'SENDING SOS…';
   try {
@@ -73,6 +91,7 @@ async function activateSos() {
     if (position) { changes.lat = position.lat; changes.lng = position.lng; }
     await db.ref('locations/' + currentUid).update(changes);
     ownAlertActive = true;
+    ownAlertQueued = false;
     renderOwnButton();
   } catch (error) {
     console.error('SOS activation failed:', error);
@@ -126,6 +145,7 @@ export function updateSos(allLocations, myId) {
   const locations = allLocations && typeof allLocations === 'object' ? allLocations : {};
   const active = Object.entries(locations).filter(([uid, person]) => uid !== myId && person && person.sos === true);
   ownAlertActive = !!(locations[myId] && locations[myId].sos === true);
+  if (ownAlertActive) ownAlertQueued = false;
   renderOwnButton();
   if (!active.length) { banner.classList.add('hidden'); banner.textContent = ''; }
   else {
