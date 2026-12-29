@@ -1,35 +1,50 @@
 # Background SOS push notifications
 
-This branch adds the client and Cloud Function code for background SOS push delivery. It does not deploy anything to the live Firebase project.
+This setup enables Firebase Cloud Messaging (FCM) web push for the production Family Tracker at https://family-location-tracker.vercel.app/.
 
-## Required setup before push can work
+## Before deployment
 
-1. Host the tracker over HTTPS. Service workers and web push do not work from an ordinary HTTP LAN address.
-2. In Firebase Console, open Project settings > Cloud Messaging > Web Push certificates and generate a Web Push key pair.
-3. Copy the PUBLIC VAPID key into `firebaseMessagingVapidKey` in `js/config.js`. Never commit a private VAPID key.
-4. Confirm Firebase Cloud Messaging is enabled for the project.
-5. Cloud Functions deployment requires a Firebase project on the Blaze billing plan. Review expected costs before enabling billing.
-6. Install the Firebase CLI, select the existing `family-safety-tracking` project, and install function dependencies with `cd functions && npm install`.
-7. Review the database rules diff before deploying any rules. The push-token rules are required for client registration. The rejected-request admin read rule is retained from the existing local fix.
+1. Use the Firebase project `family-safety-tracking` and serve the tracker over HTTPS.
+2. In Firebase Console, open **Project settings → Cloud Messaging → Web Push certificates**. Generate a key pair if one does not already exist. Copy only the **Key pair / public key** value.
+3. Paste that public value into `js/config.js`:
+   `export const firebaseMessagingVapidKey = 'YOUR_PUBLIC_WEB_PUSH_VAPID_KEY';`
+   Never place the private VAPID key in the repository, browser code, or this file.
+4. Confirm Cloud Messaging is enabled and the project is on the **Blaze** plan for Cloud Functions deployment. Review billing before deploying.
+5. Ensure the approved family accounts are already present under `approved/{uid}`.
 
-## Deployment boundaries
+## Actual Realtime Database schema
 
-- Deploying the function is separate from deploying database rules.
-- After review and explicit approval, the function can be deployed with `firebase deploy --only functions:notifyFamilyOnSos`.
-- Do not deploy database rules until their complete diff has been reviewed and explicitly approved.
-- No live database, rules, Cloud Function, or billing setting was changed by creating this branch.
+The current application does **not** use top-level `sos/` or `users/` nodes. Do not create parallel nodes for push. Its existing schema is:
 
-## Security and behaviour
+- `locations/{uid}/sos`: boolean SOS state written by `js/sos.js`.
+- `locations/{uid}/name`: sender display name.
+- `approved/{uid}`: boolean membership approval; admin custom claims are separate.
+- `pushTokens/{uid}/{tokenId}`: FCM registration token and server timestamp.
 
-- Clients can write push tokens only beneath their own approved UID.
-- Clients can read only their own push-token records.
-- The Cloud Function uses the Admin SDK to read approved accounts and send push notifications to other approved family members.
-- Push payloads contain the sender's display name and a link, not GPS coordinates. Recipients open the tracker to view the current shared location.
-- Only a transition from inactive SOS to active SOS triggers a push. Updates to location fields do not repeatedly trigger alerts.
-- Invalid or expired FCM tokens are removed by the function.
+The function listens to `/locations/{uid}/sos`, sends only on a false-to-true activation, and targets other approved accounts with registered tokens. The sender is excluded. The current `database.rules.json` allows an approved member to read/write only their own push-token records.
 
-## Browser limitations
+## Deploy
 
-Background push requires a supported browser, granted notification permission, HTTPS, and a registered service worker. Browser vendors differ, especially on iOS; some iOS web-push support requires the web app to be installed. Push delivery is best-effort and must not be treated as a guaranteed emergency service.
+From the repository root, after reviewing the rules and confirming the VAPID public key has been committed:
 
-The current in-page SOS banner and siren remain separate from push delivery. Location sharing while a browser is closed or suspended is still not guaranteed by a web app.
+```bash
+firebase deploy --only database,functions --project family-safety-tracking
+```
+
+The Functions runtime is Node.js 22. The function source is `functions/`; Firebase CLI installs its declared dependencies during deployment. Cloud Functions require Blaze billing.
+
+## Verify on two devices
+
+1. Open https://family-location-tracker.vercel.app/ on Device A and Device B. Use two different approved family accounts.
+2. On each device, open **Family** and enable SOS notifications. Grant browser notification permission. The status should say notifications are enabled on that device.
+3. Put Device B's browser in the background or lock its screen. Keep its network connection available.
+4. On Device A, hold the SOS button until activation is confirmed.
+5. Confirm Device B receives a **Family Tracker SOS** notification, even while the app is backgrounded. Tap it and confirm it opens the production tracker.
+6. Confirm Device A does not receive its own SOS push. Cancel the SOS from Device A after the test.
+7. Repeat with the devices reversed.
+
+If delivery fails, check the Functions logs and FCM token records under `pushTokens/{uid}`. Invalid or expired registration tokens are removed automatically when FCM returns `messaging/registration-token-not-registered` or `messaging/invalid-registration-token`.
+
+## Delivery limitations
+
+Web push is best-effort, not a guaranteed emergency service. It requires HTTPS, a supported browser, notification permission, a valid VAPID public key, an active service worker, network connectivity, and a deployed Cloud Function. iOS web push requires a supported iOS version and, in common cases, an installed Home Screen web app. The tracker must not be treated as a replacement for emergency services.
