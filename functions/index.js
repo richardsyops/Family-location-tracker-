@@ -68,8 +68,7 @@ exports.notifyFamilyOnSos = onValueWritten(
         url: APP_URL
       },
       webpush: {
-        headers: { Urgency: 'high', TTL: '300' },
-        fcmOptions: { link: APP_URL }
+        headers: { Urgency: 'high', TTL: '300' }
       }
     };
 
