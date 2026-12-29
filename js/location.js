@@ -142,9 +142,9 @@ function scheduleNext(intervalMs) {
 }
 
 async function saveBreadcrumb(fix) {
-  if (!navigator.onLine || !shouldRecordBreadcrumb(lastBreadcrumb, fix, 30)) return;
   const uid = getUserId();
-  if (!uid) return;
+  if (!uid || localStorage.getItem('family-tracker-breadcrumbs-enabled-' + uid) !== 'true') return;
+  if (!navigator.onLine || !shouldRecordBreadcrumb(lastBreadcrumb, fix, 30)) return;
   try {
     await db.ref('breadcrumbs/' + uid).push().set({
       lat: fix.lat,
@@ -171,6 +171,11 @@ async function pruneBreadcrumbs(uid) {
 
 async function initializeBreadcrumbs(uid) {
   const ref = db.ref('breadcrumbs/' + uid);
+  if (localStorage.getItem('family-tracker-breadcrumbs-enabled-' + uid) !== 'true') {
+    lastBreadcrumb = null;
+    await ref.remove();
+    return;
+  }
   await pruneBreadcrumbs(uid);
   const snapshot = await ref.orderByChild('recordedAt').limitToLast(1).once('value');
   const entries = snapshot.val() || {};
