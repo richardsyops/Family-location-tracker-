@@ -20,6 +20,11 @@ let ignoreNextClick = false;
 export function initSos(user) {
   currentUid = user.uid;
   ownAlertQueued = hasOfflineAction(currentUid, 'sos');
+  window.addEventListener('family-tracker:sos-sent', () => {
+    ownAlertQueued = false;
+    ownAlertActive = true;
+    renderOwnButton();
+  });
   window.addEventListener('family-tracker:sos-queue-cancelled', () => {
     ownAlertQueued = false;
     renderOwnButton();
