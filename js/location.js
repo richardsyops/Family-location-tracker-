@@ -24,6 +24,7 @@ let battery = null;
 let batteryListeners = null;
 let requestInFlight = false;
 let sharingActive = false;
+let pollGeneration = 0;
 const positionListeners = [];
 
 function setStatus(message) {
@@ -45,8 +46,8 @@ function handleOffline() {
 
 async function sendLocation(payload) {
   if (!payload || !Number.isFinite(payload.lat) || !Number.isFinite(payload.lng) ||
-      !Number.isFinite(payload.accuracy) || Date.now() - payload.createdAt > 2 * 60 * 1000) {
-    return;
+      !Number.isFinite(payload.accuracy) || !Number.isFinite(payload.createdAt) || Date.now() - payload.createdAt > 30000) {
+    return false;
   }
   const uid = getUserId();
   if (!uid) return;
@@ -56,8 +57,9 @@ async function sendLocation(payload) {
     lng: payload.lng,
     accuracy: payload.accuracy,
     timestamp: firebase.database.ServerValue.TIMESTAMP,
-    locationTimestamp: firebase.database.ServerValue.TIMESTAMP
+    locationTimestamp: payload.createdAt
   });
+  return true;
 }
 
 async function sendQueuedCheckin(payload) {
@@ -69,7 +71,7 @@ async function sendQueuedCheckin(payload) {
     ...(Number.isFinite(payload.lat) && Number.isFinite(payload.lng)
       ? { lat: payload.lat, lng: payload.lng }
       : {}),
-    checkedInAt: firebase.database.ServerValue.TIMESTAMP
+    checkedInAt: Number.isFinite(payload.createdAt) ? payload.createdAt : firebase.database.ServerValue.TIMESTAMP
   });
 }
 
@@ -107,8 +109,10 @@ async function flushQueuedActions() {
   if (sent > 0) setStatus(sent + ' saved action(s) synced');
 }
 
-function handleOnline() {
+async function handleOnline() {
   setStatus('Online · acquiring a fresh GPS fix');
+  const uid = getUserId();
+  if (uid) await initializeBreadcrumbs(uid).catch((error) => console.warn('Breadcrumb initialization failed:', error));
   flushQueuedActions().catch((error) => console.warn('Offline action sync failed:', error));
   requestPosition();
 }
@@ -165,6 +169,15 @@ async function pruneBreadcrumbs(uid) {
   if (Object.keys(removals).length) await ref.update(removals);
 }
 
+async function initializeBreadcrumbs(uid) {
+  const ref = db.ref('breadcrumbs/' + uid);
+  await pruneBreadcrumbs(uid);
+  const snapshot = await ref.orderByChild('recordedAt').limitToLast(1).once('value');
+  const entries = snapshot.val() || {};
+  const latest = Object.values(entries)[0];
+  if (latest && isValidGpsFix(latest)) lastBreadcrumb = latest;
+}
+
 async function publishFix(fix) {
   const uid = getUserId();
   if (!uid) return;
@@ -196,6 +209,7 @@ async function publishFix(fix) {
 function requestPosition() {
   if (!sharingActive || requestInFlight || !navigator.geolocation) return;
   requestInFlight = true;
+  const generation = pollGeneration;
   const config = getAdaptiveLocationConfig({
     speed: lastFix ? lastFix.speed : 0,
     batteryLevel: currentBatteryLevel(),
@@ -203,6 +217,7 @@ function requestPosition() {
   });
 
   navigator.geolocation.getCurrentPosition(async (position) => {
+    if (generation !== pollGeneration) return;
     requestInFlight = false;
     const coords = position.coords;
     const fix = {
@@ -253,6 +268,7 @@ function requestPosition() {
     }
     scheduleNext(next.intervalMs);
   }, (error) => {
+    if (generation !== pollGeneration) return;
     requestInFlight = false;
     const messages = {
       1: 'Location permission denied · allow access in browser settings',
@@ -291,6 +307,8 @@ async function initBattery() {
 
 export function stopLocationSharing() {
   sharingActive = false;
+  pollGeneration += 1;
+  requestInFlight = false;
   if (pollTimer !== null) { clearTimeout(pollTimer); pollTimer = null; }
   if (heartbeatId !== null) { clearInterval(heartbeatId); heartbeatId = null; }
   if (freshnessIntervalId !== null) { clearInterval(freshnessIntervalId); freshnessIntervalId = null; }
@@ -298,7 +316,7 @@ export function stopLocationSharing() {
   window.removeEventListener('online', handleOnline);
 }
 
-export function startLocationSharing() {
+export async function startLocationSharing() {
   if (!navigator.geolocation) {
     setStatus('Location is not supported on this browser');
     return;
@@ -314,12 +332,12 @@ export function startLocationSharing() {
   if (!navigator.onLine) handleOffline();
 
   initBattery();
-  requestPosition();
   if (navigator.onLine) {
     const uid = getUserId();
-    if (uid) pruneBreadcrumbs(uid).catch((error) => console.warn('Breadcrumb cleanup failed:', error));
+    if (uid) await initializeBreadcrumbs(uid).catch((error) => console.warn('Breadcrumb initialization failed:', error));
     flushQueuedActions().catch((error) => console.warn('Offline action sync failed:', error));
   }
+  requestPosition();
 
   freshnessIntervalId = setInterval(checkLocationFreshness, STATUS_REFRESH_MS);
   heartbeatId = setInterval(async () => {
