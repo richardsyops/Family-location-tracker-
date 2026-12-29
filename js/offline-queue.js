@@ -90,6 +90,6 @@ export async function flushOfflineActions(uid, handlers, now = Date.now()) {
     }
   }
 
-  writeQueue(retained);
+  if (!writeQueue(retained)) throw new Error('Could not update the local offline action queue.');
   return sent;
 }
