@@ -49,6 +49,7 @@ async function checkIn() {
   if (!navigator.onLine) {
     const saved = enqueueOfflineAction(uid, 'checkin', {
       name: getUserName(),
+      createdAt: Date.now(),
       ...(position ? { lat: position.lat, lng: position.lng } : {})
     });
     showToast(saved ? 'Check-in saved on this device · not shared until connection returns.' : 'Offline storage unavailable · check-in was not saved.');
