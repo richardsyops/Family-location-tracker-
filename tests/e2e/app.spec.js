@@ -1,0 +1,24 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**/*', (route) => route.abort());
+});
+
+test('application shell exposes the private tracker and core controls', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle(/Family Location Tracker/);
+  await expect(page.locator('#map')).toBeAttached();
+  await expect(page.locator('#auth-overlay')).toBeVisible();
+  await expect(page.locator('#sos-btn')).toBeVisible();
+  await expect(page.locator('#fit-family-btn')).toBeVisible();
+  await expect(page.locator('#sidebar-toggle')).toBeVisible();
+});
+
+test('map controls fit the desktop or mobile viewport without horizontal overflow', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#fit-family-btn')).toBeVisible();
+  const hasHorizontalOverflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth > window.innerWidth
+  );
+  expect(hasHorizontalOverflow).toBe(false);
+});
