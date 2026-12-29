@@ -43,7 +43,7 @@ The public web configuration is in `js/config.js`. Firebase web API configuratio
 Background push requires all of the following:
 
 1. HTTPS hosting.
-2. A Web Push public VAPID key configured as `firebaseMessagingVapidKey` in `js/config.js`.
+2. A Web Push public VAPID key configured as `firebaseMessagingVapidKey` in `js/config.js` (see [the push setup and two-device verification checklist](PUSH_NOTIFICATIONS_SETUP.md)).
 3. Firebase Cloud Messaging enabled for the project.
 4. The `notifyFamilyOnSos` Cloud Function deployed in the correct project and region.
 5. The Realtime Database rules reviewed and deployed by an authorized administrator.
