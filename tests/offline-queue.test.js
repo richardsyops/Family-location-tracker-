@@ -19,14 +19,14 @@ async function useStorage(callback) {
   }
 }
 
-test('offline queue stores one latest action per user and type', () => {
+test('offline queue stores one latest action per user and type', async () => {
   await useStorage(() => {
     assert.equal(enqueueOfflineAction('user-a', 'location', { lat: 1, lng: 2 }, 1000), true);
     assert.equal(enqueueOfflineAction('user-a', 'location', { lat: 3, lng: 4 }, 2000), true);
     assert.equal(enqueueOfflineAction('user-b', 'checkin', { status: 'safe' }, 2000), true);
     assert.equal(getOfflineActionCount('user-a', 2000), 1);
     assert.equal(getOfflineActionCount('user-b', 2000), 1);
-    assert.equal(enqueueOfflineAction('../other', 'sos', {}, 2000), true);
+    assert.equal(enqueueOfflineAction('../other', 'sos', {}, 2000), false);
     assert.equal(enqueueOfflineAction('user-a', 'unknown', {}, 2000), false);
   });
 });
@@ -41,8 +41,8 @@ test('offline queue expires actions and does not send another user action', asyn
     }, 2000);
     assert.equal(sent, 1);
     assert.equal(locationSent, 1);
-    assert.equal(getOfflineActionCount('user-a'), 0);
-    assert.equal(getOfflineActionCount('user-b'), 1);
+    assert.equal(getOfflineActionCount('user-a', 2000), 0);
+    assert.equal(getOfflineActionCount('user-b', 2000), 1);
   });
 });
 
@@ -66,6 +66,6 @@ test('failed queued actions remain available for a later retry', async () => {
     await flushOfflineActions('user-a', {
       checkin: async () => { throw new Error('network'); }
     }, 2000);
-    assert.equal(getOfflineActionCount('user-a'), 1);
+    assert.equal(getOfflineActionCount('user-a', 2000), 1);
   });
 });
