@@ -47,11 +47,11 @@ async function checkIn() {
   if (!uid) return;
   const position = getLastPosition();
   if (!navigator.onLine) {
-    enqueueOfflineAction(uid, 'checkin', {
+    const saved = enqueueOfflineAction(uid, 'checkin', {
       name: getUserName(),
       ...(position ? { lat: position.lat, lng: position.lng } : {})
     });
-    showToast('Check-in saved on this device · not shared until connection returns.');
+    showToast(saved ? 'Check-in saved on this device · not shared until connection returns.' : 'Offline storage unavailable · check-in was not saved.');
     return;
   }
   checkinButton.disabled = true;
