@@ -26,7 +26,8 @@ test('SOS push uses high-priority web push and the production click destination'
   const source = await read('functions/index.js');
   const worker = await read('firebase-messaging-sw.js');
   assert.match(source, /Urgency:\s*'high'/);
-  assert.match(source, /fcmOptions:\s*\{\s*link:\s*APP_URL\s*\}/);
+  assert.match(source, /url:\s*APP_URL/);
+  assert.doesNotMatch(source, /fcmOptions/);
   assert.match(source, /https:\/\/family-location-tracker\.vercel\.app\//);
   assert.match(worker, /onBackgroundMessage/);
   assert.match(worker, /showNotification/);
