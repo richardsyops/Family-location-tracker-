@@ -144,8 +144,14 @@ export function initSidebar() {
     catch (error) { breadcrumbToggle.checked = false; }
     breadcrumbToggle.addEventListener('change', async () => {
       try {
-        if (breadcrumbToggle.checked) localStorage.setItem(breadcrumbKey, 'true');
-        else localStorage.removeItem(breadcrumbKey);
+        const deleteKey = 'family-tracker-breadcrumbs-delete-pending-' + currentUser.uid;
+        if (breadcrumbToggle.checked) {
+          localStorage.setItem(breadcrumbKey, 'true');
+          localStorage.removeItem(deleteKey);
+        } else {
+          localStorage.removeItem(breadcrumbKey);
+          localStorage.setItem(deleteKey, 'true');
+        }
       } catch (error) {
         breadcrumbToggle.checked = false;
         alert('This browser could not save the privacy setting. Movement history remains off.');
@@ -153,8 +159,10 @@ export function initSidebar() {
       }
       window.dispatchEvent(new Event('family-tracker:breadcrumb-preference-changed'));
       if (!breadcrumbToggle.checked) {
-        try { await db.ref('breadcrumbs/' + currentUser.uid).remove(); }
-        catch (error) { console.warn('Movement history deletion will retry when connected:', error); }
+        try {
+          await db.ref('breadcrumbs/' + currentUser.uid).remove();
+          localStorage.removeItem('family-tracker-breadcrumbs-delete-pending-' + currentUser.uid);
+        } catch (error) { console.warn('Movement history deletion will retry when connected:', error); }
       }
     });
   }
