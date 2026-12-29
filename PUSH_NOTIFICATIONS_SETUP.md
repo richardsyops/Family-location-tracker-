@@ -21,7 +21,7 @@ The current application does **not** use top-level `sos/` or `users/` nodes. Do 
 - `approved/{uid}`: boolean membership approval; admin custom claims are separate.
 - `pushTokens/{uid}/{tokenId}`: FCM registration token and server timestamp.
 
-The function listens to `/locations/{uid}/sos`, sends only on a false-to-true activation, and targets other approved accounts with registered tokens. The sender is excluded. The current `database.rules.json` allows an approved member to read/write only their own push-token records.
+The function listens to `/locations/{uid}/sos`, sends only on a false-to-true activation, and targets other approved accounts with registered tokens. It sends a high-priority data-only Web Push message; the service worker displays it and handles the absolute production URL on click. This avoids relying on `fcm_options.link`, which Firebase documents as unsupported for data-only messages. The sender is excluded. The current `database.rules.json` allows an approved member to read/write only their own push-token records.
 
 ## Deploy
 
