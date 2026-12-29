@@ -1,8 +1,9 @@
 import { auth, db } from './firebase.js';
 import { getUserName, setUserName } from './session.js';
 import { focusOn, recenterOnFamily } from './map.js';
-import { enablePushNotifications } from './push.js';
+import { enablePushNotifications, initPushNotifications } from './push.js';
 import { formatTelemetry } from './utils/safety.js';
+import { firebaseMessagingVapidKey } from './config.js';
 
 const sidebar = document.getElementById('sidebar');
 const sidebarList = document.getElementById('sidebar-list');
@@ -103,7 +104,8 @@ export function updateOwnTelemetry(lat, lng, accuracy, speed) {
   }
 }
 function updateNotificationButton() {
-  if (!('Notification' in window)) { notificationBtn.textContent = 'Notifications not supported'; notificationBtn.disabled = true; }
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) { notificationBtn.textContent = 'Notifications not supported'; notificationBtn.disabled = true; }
+  else if (!firebaseMessagingVapidKey) { notificationBtn.textContent = 'Push setup required'; notificationBtn.disabled = true; }
   else if (Notification.permission === 'denied') { notificationBtn.textContent = 'Allow notifications in browser settings'; notificationBtn.disabled = true; }
   else if (pushEnabled) { notificationBtn.textContent = 'SOS notifications enabled'; notificationBtn.disabled = true; }
   else { notificationBtn.textContent = 'Enable SOS notifications'; notificationBtn.disabled = false; }
@@ -136,6 +138,7 @@ export function initSidebar() {
   editNameBtn.addEventListener('click', editMyName);
   document.getElementById('wake-lock-btn').addEventListener('click', toggleWakeLock);
   updateNotificationButton();
+  initPushNotifications();
   initBattery();
   const currentUser = auth.currentUser;
   const breadcrumbKey = currentUser ? 'family-tracker-breadcrumbs-enabled-' + currentUser.uid : null;
@@ -177,7 +180,10 @@ export function initSidebar() {
     notificationBtn.disabled = true;
     notificationBtn.textContent = 'Enabling notifications…';
     try { await enablePushNotifications(); pushEnabled = true; }
-    catch (error) { alert(error.message || 'Could not enable SOS notifications.'); }
+    catch (error) {
+      const status = document.getElementById('notification-status');
+      if (status) { status.textContent = error.message || 'Could not enable SOS notifications.'; status.dataset.state = 'warning'; }
+    }
     finally { updateNotificationButton(); }
   });
   document.getElementById('sidebar-logout-btn').addEventListener('click', async () => {
