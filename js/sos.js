@@ -56,11 +56,13 @@ function startHold(event) {
   event.preventDefault();
   cancelHold();
   holdStarted = Date.now();
+  if (navigator.vibrate) navigator.vibrate(35);
   button.classList.add('holding');
   label.textContent = 'KEEP HOLDING · 2s';
   progressTimer = setInterval(() => {
     const elapsed = Date.now() - holdStarted;
     const progress = Math.min(1, elapsed / 2000);
+    if (navigator.vibrate && Math.floor(elapsed / 500) > Math.floor((elapsed - 40) / 500)) navigator.vibrate(22);
     button.style.setProperty('--hold-progress', String(progress));
     if (getSosHoldState(elapsed) === 'triggered') {
       cancelHold();
@@ -76,6 +78,7 @@ function startHold(event) {
 }
 
 function cancelHold() {
+  if (navigator.vibrate) navigator.vibrate(0);
   if (holdTimer) clearTimeout(holdTimer);
   if (progressTimer) clearInterval(progressTimer);
   holdTimer = null;

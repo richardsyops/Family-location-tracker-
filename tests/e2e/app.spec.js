@@ -14,6 +14,8 @@ test('application shell exposes the private tracker and core controls', async ({
   await expect(page.locator('#sos-btn')).toBeVisible();
   await expect(page.locator('#fit-family-btn')).toBeVisible();
   await expect(page.locator('#sidebar-toggle')).toBeVisible();
+  await expect(page.locator('#sidebar-sheet-handle')).toBeAttached();
+  await expect(page.locator('#toast-region')).toBeAttached();
   await expect(page.locator('#breadcrumb-opt-in')).not.toBeChecked();
 });
 
@@ -24,4 +26,11 @@ test('map controls fit the desktop or mobile viewport without horizontal overflo
     document.documentElement.scrollWidth > window.innerWidth
   );
   expect(hasHorizontalOverflow).toBe(false);
+});
+
+test('mobile family sheet exposes touch and keyboard snap controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#sidebar-sheet-handle')).toBeVisible();
+  await expect(page.locator('#toast-region')).toBeAttached();
 });

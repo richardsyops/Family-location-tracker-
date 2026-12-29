@@ -4,3 +4,12 @@
 .breadcrumb-setting{display:flex;align-items:flex-start;gap:9px;margin:10px 0 16px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#d8e4ef;font-size:11px;line-height:1.45}.breadcrumb-setting input{width:16px;height:16px;flex:none;margin:0;accent-color:#38a878}
 
 .notification-status{margin:7px 0 12px;padding:0 2px;color:#b9c7d8;font-size:11px;line-height:1.5}.notification-status[data-state=success]{color:#73d6a2}.notification-status[data-state=warning]{color:#f3c77b}.notification-status[data-state=alert]{padding:9px 10px;border-left:3px solid #ef6464;background:rgba(239,100,100,.1);color:#ffd0d0}
+
+@media(max-width:640px){#sidebar{max-height:48dvh;transition:max-height .38s cubic-bezier(.2,.8,.2,1);animation:none;touch-action:pan-y}#sidebar[data-sheet-state="expanded"]{max-height:86dvh}.sheet-handle{display:grid;place-items:center;width:100%;height:25px;margin:-8px 0 10px;border:0;background:transparent;touch-action:pan-y}.sheet-handle span{width:42px;height:5px;border-radius:9px;background:rgba(255,255,255,.58)}}
+@media(min-width:641px){.sheet-handle{display:none}}
+.telemetry-grid.is-loading strong{min-height:14px;color:transparent!important;border-radius:5px;background:linear-gradient(90deg,rgba(255,255,255,.08) 25%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.08) 75%);background-size:200% 100%;animation:telemetry-shimmer 1.35s linear infinite}
+@keyframes telemetry-shimmer{to{background-position:-200% 0}}
+.toast-region{position:fixed;z-index:1800;left:50%;bottom:150px;display:flex;flex-direction:column;gap:9px;width:min(420px,calc(100vw - 28px));transform:translateX(-50%);pointer-events:none}
+.toast-item{padding:12px 16px;border:1px solid rgba(255,255,255,.24);border-radius:15px;background:rgba(17,30,47,.84);color:#f7fbff;box-shadow:0 12px 36px rgba(8,20,35,.24);backdrop-filter:blur(18px);font-size:12px;font-weight:700;line-height:1.45}
+.toast-success{border-color:rgba(95,220,165,.5)}.toast-alert{border-color:rgba(255,110,110,.65);background:rgba(100,25,32,.9)}
+@media(prefers-reduced-motion:reduce){#sidebar,.telemetry-grid.is-loading strong{animation:none;transition:none}}

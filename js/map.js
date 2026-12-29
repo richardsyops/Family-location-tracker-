@@ -8,6 +8,7 @@ let darkTiles = null;
 let currentTheme = 'light';
 const otherMarkers = {};
 const zoneLayers = {};
+const markerAnimations = {};
 
 const tileOptions = { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' };
 
@@ -36,6 +37,23 @@ export function toggleTheme() {
   if (button) { button.textContent = currentTheme === 'light' ? '☾' : '☀'; button.setAttribute('aria-label', currentTheme === 'light' ? 'Switch to dark map' : 'Switch to light map'); }
 }
 
+function animateMarker(marker, destination, key) {
+  const previous = markerAnimations[key];
+  if (previous) cancelAnimationFrame(previous);
+  const start = marker.getLatLng();
+  const target = L.latLng(destination[0], destination[1]);
+  if (start.distanceTo(target) < 1) { marker.setLatLng(target); return; }
+  const started = performance.now();
+  const duration = 700;
+  function step(now) {
+    const progress = Math.min(1, (now - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    marker.setLatLng([start.lat + (target.lat - start.lat) * eased, start.lng + (target.lng - start.lng) * eased]);
+    if (progress < 1) markerAnimations[key] = requestAnimationFrame(step);
+    else { marker.setLatLng(target); delete markerAnimations[key]; }
+  }
+  markerAnimations[key] = requestAnimationFrame(step);
+}
 function avatarIcon(person, sos, stale, own = false) {
   const root = document.createElement('div');
   root.className = 'avatar-marker' + (sos ? ' is-sos' : stale ? ' is-idle' : ' is-active') + (own ? ' is-own' : '');
@@ -55,10 +73,10 @@ export function updateMyPosition(lat, lng, accuracy, name = 'You') {
   const person = { name };
   if (!myMarker) {
     myMarker = L.marker(point, { icon: avatarIcon(person, false, false, true), zIndexOffset: 500 }).addTo(map);
-    accuracyCircle = L.circle(point, { radius: accuracy, color: '#3b82f6', weight: 1, fillColor: '#60a5fa', fillOpacity: 0.12 }).addTo(map);
+    accuracyCircle = L.circle(point, { radius: accuracy, color: '#3b82f6', weight: 1, fillColor: '#60a5fa', fillOpacity: 0.12, className: 'accuracy-halo' }).addTo(map);
     map.setView(point, 16, { animate: true });
   } else {
-    myMarker.setLatLng(point);
+    animateMarker(myMarker, point, 'own');
     myMarker.setIcon(avatarIcon(person, false, false, true));
     accuracyCircle.setLatLng(point);
     accuracyCircle.setRadius(accuracy);
@@ -66,7 +84,7 @@ export function updateMyPosition(lat, lng, accuracy, name = 'You') {
 }
 
 export function focusOn(lat, lng) {
-  if (map) map.setView([lat, lng], 16, { animate: true });
+  if (map) map.flyTo([lat, lng], 16, { animate: true, duration: 0.8 });
 }
 
 export function recenterOnFamily() {
@@ -74,8 +92,8 @@ export function recenterOnFamily() {
   const points = [];
   if (myMarker) points.push(myMarker.getLatLng());
   Object.values(otherMarkers).forEach((marker) => points.push(marker.getLatLng()));
-  if (points.length === 1) map.setView(points[0], 16, { animate: true });
-  else if (points.length > 1) map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 16, animate: true });
+  if (points.length === 1) map.flyTo(points[0], 16, { animate: true, duration: 0.9 });
+  else if (points.length > 1) map.flyToBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 16, duration: 1 });
 }
 
 export function updateOtherMarkers(allLocations, myId) {
@@ -89,7 +107,7 @@ export function updateOtherMarkers(allLocations, myId) {
     validIds.add(id);
     const stale = isStale(person.locationTimestamp);
     const icon = avatarIcon(person, person.sos === true, stale);
-    if (otherMarkers[id]) { otherMarkers[id].setLatLng([person.lat, person.lng]); otherMarkers[id].setIcon(icon); }
+    if (otherMarkers[id]) { animateMarker(otherMarkers[id], [person.lat, person.lng], id); otherMarkers[id].setIcon(icon); }
     else otherMarkers[id] = L.marker([person.lat, person.lng], { icon }).addTo(map);
   });
   Object.keys(otherMarkers).forEach((id) => {

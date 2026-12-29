@@ -37,6 +37,6 @@ test('main startup routes approval errors to the recoverable auth view', async (
 
 test('service worker advances its shell cache version to invalidate stale scripts', async () => {
   const worker = await read('firebase-messaging-sw.js');
-  assert.match(worker, /family-tracker-shell-v7/);
-  assert.doesNotMatch(worker, /family-tracker-shell-v6/);
+  assert.match(worker, /family-tracker-shell-v8/);
+  assert.doesNotMatch(worker, /family-tracker-shell-v7/);
 });

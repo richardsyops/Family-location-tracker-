@@ -5,7 +5,7 @@ import { getUserName } from './session.js';
 import { renderSafeZones } from './map.js';
 import { distanceMeters, geofenceTransition } from './utils/safety.js';
 
-const toast = document.getElementById('toast');
+
 const checkinButton = document.getElementById('checkin-btn');
 const createZoneButton = document.getElementById('zone-create-btn');
 const zoneNameInput = document.getElementById('zone-name');
@@ -18,13 +18,10 @@ let previousCheckins = new Map();
 let checkinsInitialized = false;
 let listeners = [];
 let started = false;
-let toastTimer = null;
+
 
 function showToast(message) {
-  toast.textContent = message;
-  toast.classList.remove('hidden');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
+  window.dispatchEvent(new CustomEvent('family-tracker:toast', { detail: { message } }));
 }
 async function createZone() {
   const position = getLastPosition();
@@ -108,7 +105,7 @@ export function initSafety(user, admin) {
       checkinsInitialized = false;
       checkinButton.removeEventListener('click', checkIn);
       createZoneButton.removeEventListener('click', createZone);
-      clearTimeout(toastTimer);
+
     },
     checkPosition(lat, lng) {
       Object.entries(zones).forEach(([zoneId, zone]) => {

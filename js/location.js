@@ -115,7 +115,7 @@ async function flushQueuedActions() {
   if (!hasOfflineAction(uid, 'sos')) {
     window.dispatchEvent(new Event(queuedSosSent ? 'family-tracker:sos-sent' : 'family-tracker:sos-queue-cancelled'));
   }
-  if (sent > 0) setStatus(sent + ' saved action(s) synced');
+  if (sent > 0) { setStatus(sent + ' saved action(s) synced'); window.dispatchEvent(new CustomEvent('family-tracker:toast', { detail: { message: sent + ' saved action(s) synced.', type: 'success' } })); }
 }
 
 async function handleOnline() {

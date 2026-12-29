@@ -17,6 +17,7 @@ const breadcrumbToggle = document.getElementById('breadcrumb-opt-in');
 let pushEnabled = false;
 let battery = null;
 let latestTelemetry = { accuracy: null, speed: null };
+let batteryReady = false;
 let ownCoordinates = null;
 let lastGeocodeAt = 0;
 let telemetryRef = null;
@@ -64,7 +65,7 @@ async function saveBattery() {
   } catch (error) { console.warn('Battery telemetry could not sync:', error); }
 }
 async function initBattery() {
-  if (!navigator.getBattery) { updateTelemetry(); return; }
+  if (!navigator.getBattery) { batteryReady = true; updateTelemetry(); return; }
   try {
     battery = await navigator.getBattery();
     if (batteryListeners) {
@@ -77,6 +78,7 @@ async function initBattery() {
     battery.addEventListener('chargingchange', update);
     await saveBattery();
   } catch (error) { console.warn('Battery status unavailable:', error); }
+  batteryReady = true;
   updateTelemetry();
 }
 async function reverseGeocode(lat, lng) {
@@ -94,6 +96,7 @@ async function reverseGeocode(lat, lng) {
 }
 export function updateOwnTelemetry(lat, lng, accuracy, speed) {
   latestTelemetry = { accuracy, speed };
+  batteryReady = true;
   const moved = !ownCoordinates || Math.abs(ownCoordinates.lat - lat) > 0.001 || Math.abs(ownCoordinates.lng - lng) > 0.001;
   ownCoordinates = { lat, lng };
   updateTelemetry();

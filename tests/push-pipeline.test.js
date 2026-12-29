@@ -46,7 +46,7 @@ test('FCM invalid and expired registration tokens are removed', async () => {
 test('browser push handles foreground messages, token refresh and missing VAPID setup', async () => {
   const source = await read('js/push.js');
   assert.match(source, /messaging\.onMessage/);
-  assert.match(source, /getElementById\('toast'\)/);
+  assert.match(source, /family-tracker:toast/);
   assert.match(source, /family-tracker:foreground-push/);
   assert.match(source, /messaging\.getToken/);
   assert.match(source, /firebaseMessagingVapidKey/);
@@ -106,4 +106,16 @@ test('map uses keyless OpenStreetMap tiles with proper attribution in both theme
   assert.doesNotMatch(map, /basemaps\.cartocdn\.com/);
   assert.match(map, /darkTiles = L\.tileLayer\(openStreetMapTiles/);
   assert.match(css, /body\[data-map-theme="dark"\] #map \.leaflet-tile-pane\{filter:invert\(1\)/);
+});
+
+test('mobile UX, toast queue, map interpolation and service worker cache are present', async () => {
+  const map = await read('js/map.js');
+  const sidebar = await read('js/sidebar.js');
+  const toast = await read('js/toast.js');
+  const worker = await read('firebase-messaging-sw.js');
+  assert.match(map, /requestAnimationFrame/);
+  assert.match(map, /flyTo\(/);
+  assert.match(sidebar, /sheetState/);
+  assert.match(toast, /active.length < 4/);
+  assert.match(worker, /family-tracker-shell-v8/);
 });

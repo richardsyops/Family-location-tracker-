@@ -8,11 +8,13 @@ const pendingList = document.getElementById('pending-list');
 const rejectedList = document.getElementById('rejected-list');
 const approvedList = document.getElementById('approved-list');
 let refs = [];
+let previousFocus = null;
 
 function setPanelOpen(open) {
   panel.classList.toggle('hidden', !open);
   toggle.setAttribute('aria-expanded', String(open));
-  if (open) startListening(); else stopListening();
+  if (open) { previousFocus = document.activeElement; startListening(); window.setTimeout(() => (panel.querySelector('button:not(:disabled), input') || closeButton).focus(), 0); }
+  else { stopListening(); if (previousFocus && previousFocus.focus) previousFocus.focus(); }
 }
 function stopListening() { refs.forEach(({ ref, listener }) => ref.off('value', listener)); refs = []; }
 function listen(path, callback) {
@@ -103,6 +105,15 @@ export async function initAdmin(user) {
   toggle.classList.remove('hidden');
   toggle.addEventListener('click', () => setPanelOpen(panel.classList.contains('hidden')));
   closeButton.addEventListener('click', () => setPanelOpen(false));
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); setPanelOpen(false); return; }
+    if (event.key !== 'Tab') return;
+    const items = Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled)')).filter((item) => !item.classList.contains('hidden'));
+    if (!items.length) return;
+    if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
+    else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
+  });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !panel.classList.contains('hidden')) setPanelOpen(false); });
   document.getElementById('zone-create-btn').classList.remove('hidden');
   return true;
 }

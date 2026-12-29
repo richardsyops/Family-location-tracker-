@@ -6,6 +6,7 @@ import { initSidebar, updateSidebar, updateOwnTelemetry } from './sidebar.js';
 import { initAdmin } from './admin.js';
 import { initSos, updateSos } from './sos.js';
 import { initSafety } from './safety.js';
+import './toast.js';
 
 const statusText = document.getElementById('status-text');
 

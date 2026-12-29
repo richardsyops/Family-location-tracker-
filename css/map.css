@@ -2,3 +2,7 @@
 /* Reuse free OSM tiles in dark mode and transform only the raster tile pane. */
 body[data-map-theme="dark"] #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.72) brightness(.82);}
 body[data-map-theme="dark"] #map .leaflet-tile-pane .leaflet-layer{filter:none;}
+
+#map path.accuracy-halo{animation:accuracy-pulse 2.4s ease-out infinite}
+@keyframes accuracy-pulse{0%,100%{stroke-opacity:.75;fill-opacity:.13}50%{stroke-opacity:.25;fill-opacity:.05}}
+@media(prefers-reduced-motion:reduce){#map path.accuracy-halo{animation:none}}

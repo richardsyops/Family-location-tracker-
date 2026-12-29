@@ -4,7 +4,7 @@ import { firebaseMessagingVapidKey } from './config.js';
 
 let foregroundListener = null;
 let refreshListenersReady = false;
-let foregroundToastTimer = null;
+
 
 function statusElement() {
   return document.getElementById('notification-status');
@@ -128,13 +128,7 @@ function attachForegroundListener(messaging) {
     const title = data.title || 'Family Tracker SOS';
     const body = data.body || 'A family member has requested help.';
     setPushStatus(title + ' · ' + body, 'alert');
-    const toast = document.getElementById('toast');
-    if (toast) {
-      toast.textContent = title + ' · ' + body;
-      toast.classList.remove('hidden');
-      clearTimeout(foregroundToastTimer);
-      foregroundToastTimer = setTimeout(() => toast.classList.add('hidden'), 10000);
-    }
+    window.dispatchEvent(new CustomEvent('family-tracker:toast', { detail: { message: title + ' · ' + body, type: 'alert', duration: 10000 } }));
     window.dispatchEvent(new CustomEvent('family-tracker:foreground-push', {
       detail: { title, body, senderUid: data.senderUid || null }
     }));
