@@ -1,50 +1,40 @@
-# Background SOS push notifications
+# Free Vercel SOS push backend
 
-This setup enables Firebase Cloud Messaging (FCM) web push for the production Family Tracker at https://family-location-tracker.vercel.app/.
+This setup sends background SOS notifications through a Vercel Serverless Function at `/api/sos-push`. It does not require Firebase Cloud Functions or the Firebase Blaze plan. The existing `functions/` directory remains in the repository as an optional legacy/reference implementation; it is not used by the web app's SOS push path.
 
-## Before deployment
+Production app: https://family-location-tracker.vercel.app/
 
-1. Use the Firebase project `family-safety-tracking` and serve the tracker over HTTPS.
-2. In Firebase Console, open **Project settings → Cloud Messaging → Web Push certificates**. Generate a key pair if one does not already exist. Copy only the **Key pair / public key** value.
-3. Paste that public value into `js/config.js`:
-   `export const firebaseMessagingVapidKey = 'YOUR_PUBLIC_WEB_PUSH_VAPID_KEY';`
-   Never place the private VAPID key in the repository, browser code, or this file.
-4. Confirm Cloud Messaging is enabled and the project is on the **Blaze** plan for Cloud Functions deployment. Review billing before deploying.
-5. Ensure the approved family accounts are already present under `approved/{uid}`.
+## Required configuration
 
-## Actual Realtime Database schema
+1. In Firebase Console, open **Project settings → Cloud Messaging → Web Push certificates**. Generate a key pair if one does not exist. Copy the **public** Web Push key.
+2. In the repository, set `firebaseMessagingVapidKey` in `js/config.js` to that public key. It is intended to be public and is safe in browser code. Never commit the private VAPID key.
+3. In Firebase Console, open **Project settings → Service accounts → Generate new private key** for the `family-safety-tracking` project. Keep the downloaded JSON private.
+4. In Vercel, open the **Family Tracker project → Settings → Environment Variables**. Add `FIREBASE_SERVICE_ACCOUNT_JSON` with the entire service-account JSON file contents as its value. Enable it for **Production** (and Preview only if you intentionally test with production Firebase data). Redeploy after adding or changing it.
+5. Do not add the service-account JSON to Git, `js/config.js`, a client-side environment variable, or any public file.
 
-The current application does **not** use top-level `sos/` or `users/` nodes. Do not create parallel nodes for push. Its existing schema is:
+The API verifies Firebase ID tokens, checks `approved/{uid} === true`, and independently reads `locations/{uid}` to require `sos === true` plus the numeric `sosAt` event timestamp. It sends data-only high-priority FCM messages to tokens belonging to other approved members. The sender and unapproved accounts are excluded. Invalid/unregistered tokens are removed automatically. A server-side event record prevents duplicate sends for the same active SOS timestamp.
 
-- `locations/{uid}/sos`: boolean SOS state written by `js/sos.js`.
-- `locations/{uid}/name`: sender display name.
-- `approved/{uid}`: boolean membership approval; admin custom claims are separate.
-- `pushTokens/{uid}/{tokenId}`: FCM registration token and server timestamp.
+The Admin SDK uses the project's actual Realtime Database endpoint:
+`https://family-safety-tracking-default-rtdb.europe-west1.firebasedatabase.app`.
+Do not substitute the generic `https://firebaseio.com` host; it is not this project's database endpoint.
 
-The function listens to `/locations/{uid}/sos`, sends only on a false-to-true activation, and targets other approved accounts with registered tokens. It sends a high-priority data-only Web Push message; the service worker displays it and handles the absolute production URL on click. This avoids relying on `fcm_options.link`, which Firebase documents as unsupported for data-only messages. The sender is excluded. The current `database.rules.json` allows an approved member to read/write only their own push-token records.
+## Realtime Database schema
 
-## Deploy
+- `locations/{uid}/sos`: active SOS boolean.
+- `locations/{uid}/sosAt`: Firebase server timestamp for the current SOS event.
+- `approved/{uid}`: approved membership boolean.
+- `pushTokens/{uid}/{tokenId}`: FCM registration token and update timestamp.
+- `sosPushDispatch/{uid}`: server-managed idempotency state; clients cannot write this node under the deployed default-deny rules.
 
-From the repository root, after reviewing the rules and confirming the VAPID public key has been committed:
+## Verification
 
-```bash
-firebase deploy --only database,functions --project family-safety-tracking
-```
+1. Deploy the latest `main` branch to Vercel and add the Production environment variable.
+2. Set the public VAPID key in `js/config.js`, commit it to `main`, and wait for the Vercel deployment.
+3. Sign in on two devices using two different approved family accounts.
+4. Enable notifications on both devices and grant browser permission. Confirm each device has a token under `pushTokens/{uid}`.
+5. Background Device B. Activate SOS on Device A. Device B should receive the notification; Device A must not receive its own push.
+6. Tap the notification and confirm it opens the production tracker. Cancel the SOS and repeat with the devices reversed.
 
-The Functions runtime is Node.js 22. The function source is `functions/`; Firebase CLI installs its declared dependencies during deployment. Cloud Functions require Blaze billing.
+The request is initiated after the SOS write succeeds. It is non-blocking for the SOS button and for confirmed offline-queued SOS sync. If push dispatch fails, the SOS remains active and the browser logs the dispatch error.
 
-## Verify on two devices
-
-1. Open https://family-location-tracker.vercel.app/ on Device A and Device B. Use two different approved family accounts.
-2. On each device, open **Family** and enable SOS notifications. Grant browser notification permission. The status should say notifications are enabled on that device.
-3. Put Device B's browser in the background or lock its screen. Keep its network connection available.
-4. On Device A, hold the SOS button until activation is confirmed.
-5. Confirm Device B receives a **Family Tracker SOS** notification, even while the app is backgrounded. Tap it and confirm it opens the production tracker.
-6. Confirm Device A does not receive its own SOS push. Cancel the SOS from Device A after the test.
-7. Repeat with the devices reversed.
-
-If delivery fails, check the Functions logs and FCM token records under `pushTokens/{uid}`. Invalid or expired registration tokens are removed automatically when FCM returns `messaging/registration-token-not-registered` or `messaging/invalid-registration-token`.
-
-## Delivery limitations
-
-Web push is best-effort, not a guaranteed emergency service. It requires HTTPS, a supported browser, notification permission, a valid VAPID public key, an active service worker, network connectivity, and a deployed Cloud Function. iOS web push requires a supported iOS version and, in common cases, an installed Home Screen web app. The tracker must not be treated as a replacement for emergency services.
+Web push is best-effort, not a guaranteed emergency service. It requires HTTPS, a supported browser, notification permission, a valid public VAPID key, an active service worker, network connectivity, a configured Vercel environment variable, and an available FCM service.

@@ -1,4 +1,4 @@
-import { db } from './firebase.js';
+import { auth, db } from './firebase.js';
 import { getUserId } from './session.js';
 import { firebaseMessagingVapidKey } from './config.js';
 
@@ -99,6 +99,26 @@ async function syncPushToken() {
   catch (error) { console.warn('Push token refresh marker could not be saved:', error); }
   setPushStatus('SOS notifications are enabled on this device.', 'success');
   return true;
+}
+
+// Called after the database confirms a live or user-confirmed queued SOS.
+// The API re-checks approval and the active SOS state server-side.
+export async function dispatchSosPush() {
+  const user = auth.currentUser;
+  if (!user) throw new Error('No authenticated Firebase user is available for SOS push.');
+  const idToken = await user.getIdToken();
+  const response = await fetch('/api/sos-push', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + idToken,
+      Accept: 'application/json'
+    }
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || 'SOS push dispatch failed (' + response.status + ').');
+  }
+  return response.json();
 }
 
 function attachForegroundListener(messaging) {

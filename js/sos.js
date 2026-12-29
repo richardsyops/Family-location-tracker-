@@ -3,6 +3,7 @@ import { getUserName } from './session.js';
 import { getLastPosition } from './location.js';
 import { getSosHoldState } from './utils/safety.js';
 import { enqueueOfflineAction, removeOfflineAction, hasOfflineAction } from './offline-queue.js';
+import { dispatchSosPush } from './push.js';
 
 const button = document.getElementById('sos-btn');
 const label = document.getElementById('sos-label');
@@ -109,6 +110,7 @@ async function activateSos() {
     ownAlertActive = true;
     ownAlertQueued = false;
     renderOwnButton();
+    dispatchSosPush().catch((error) => console.warn('SOS push dispatch failed:', error));
   } catch (error) {
     console.error('SOS activation failed:', error);
     label.textContent = 'SOS FAILED · RETRY';

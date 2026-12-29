@@ -70,3 +70,29 @@ test('Cloud Functions uses Node 22 and declares required Firebase SDKs', async (
   assert.ok(pkg.dependencies['firebase-admin']);
   assert.ok(pkg.dependencies['firebase-functions']);
 });
+
+test('Vercel SOS API requires ID-token auth, approval, and active SOS before dispatch', async () => {
+  const api = await read('api/sos-push.js');
+  assert.match(api, /verifyIdToken/);
+  assert.match(api, /approved\[uid\] !== true/);
+  assert.match(api, /senderLocation\.sos !== true/);
+  assert.match(api, /sendEachForMulticast/);
+  assert.match(api, /messaging\/registration-token-not-registered/);
+  assert.match(api, /messaging\/invalid-registration-token/);
+});
+
+test('frontend dispatches push after live and confirmed queued SOS writes', async () => {
+  const push = await read('js/push.js');
+  const sos = await read('js/sos.js');
+  const location = await read('js/location.js');
+  assert.match(push, /getIdToken\(\)/);
+  assert.match(push, /fetch\('\/api\/sos-push'/);
+  assert.match(sos, /dispatchSosPush\(\)\.catch/);
+  assert.match(location, /dispatchSosPush\(\)\.catch/);
+});
+
+test('service worker bypasses the Vercel API route instead of caching or intercepting it', async () => {
+  const worker = await read('firebase-messaging-sw.js');
+  assert.match(worker, /apiPath/);
+  assert.match(worker, /url\.pathname\.startsWith\(apiPath\)/);
+});

@@ -1,6 +1,7 @@
 import { db } from './firebase.js';
 import { getUserId, getUserName } from './session.js';
 import { updateMyPosition } from './map.js';
+import { dispatchSosPush } from './push.js';
 import { enqueueOfflineAction, flushOfflineActions, hasOfflineAction } from './offline-queue.js';
 import {
   getAdaptiveLocationConfig,
@@ -89,6 +90,7 @@ async function sendQueuedSos(payload) {
     changes.lng = payload.lng;
   }
   await db.ref('locations/' + uid).update(changes);
+  dispatchSosPush().catch((error) => console.warn('Queued SOS push dispatch failed:', error));
   setStatus('Queued SOS sent · confirm with family by phone if urgent');
 }
 
@@ -309,72 +311,19 @@ function requestPosition() {
     maximumAge: config.maximumAge,
     timeout: 25000
   });
-}
-
-async function initBattery() {
-  if (!navigator.getBattery) return;
-  try {
-    battery = await navigator.getBattery();
-    const update = () => {
-      if (sharingActive) {
-        requestPosition();
-      }
-    };
-    if (batteryListeners) {
-      battery.removeEventListener('levelchange', batteryListeners.update);
-      battery.removeEventListener('chargingchange', batteryListeners.update);
+},  {
+    "name": "family-location-tracker",
+    "private": true,
+    "type": "module",
+    "scripts": {
+      "test": "node --test",
+      "check": "node --check js/main.js && node --check js/pwa.js && node --check js/location.js && node --check js/sidebar.js && node --check js/push.js && node --check js/sos.js && node --check js/map.js && node --check js/safety.js && node --check js/utils/safety.js && node --check firebase-messaging-sw.js && node --check functions/index.js && node --check functions/scripts/bootstrap-admin.js && node --check js/utils/location.js && node --check js/offline-queue.js && node --check playwright.config.js && node --check api/sos-push.js",
+      "test:e2e": "playwright test"
+    },
+    "dependencies": {
+      "firebase-admin": "^13.6.0"
+    },
+    "devDependencies": {
+      "@playwright/test": "^1.55.0"
     }
-    batteryListeners = { update };
-    battery.addEventListener('levelchange', update);
-    battery.addEventListener('chargingchange', update);
-  } catch (error) {
-    console.warn('Battery-aware GPS settings unavailable:', error);
   }
-}
-
-export function stopLocationSharing() {
-  sharingActive = false;
-  pollGeneration += 1;
-  requestInFlight = false;
-  if (pollTimer !== null) { clearTimeout(pollTimer); pollTimer = null; }
-  if (heartbeatId !== null) { clearInterval(heartbeatId); heartbeatId = null; }
-  if (freshnessIntervalId !== null) { clearInterval(freshnessIntervalId); freshnessIntervalId = null; }
-  window.removeEventListener('offline', handleOffline);
-  window.removeEventListener('online', handleOnline);
-}
-
-export async function startLocationSharing() {
-  if (!navigator.geolocation) {
-    setStatus('Location is not supported on this browser');
-    return;
-  }
-  stopLocationSharing();
-  lastFix = null;
-  lastBreadcrumb = null;
-  lastGoodFixAt = null;
-  sharingStartedAt = Date.now();
-  sharingActive = true;
-  window.addEventListener('offline', handleOffline);
-  window.addEventListener('online', handleOnline);
-  if (!navigator.onLine) handleOffline();
-
-  initBattery();
-  if (navigator.onLine) {
-    const uid = getUserId();
-    if (uid) await initializeBreadcrumbs(uid).catch((error) => console.warn('Breadcrumb initialization failed:', error));
-    flushQueuedActions().catch((error) => console.warn('Offline action sync failed:', error));
-  }
-  requestPosition();
-
-  freshnessIntervalId = setInterval(checkLocationFreshness, STATUS_REFRESH_MS);
-  heartbeatId = setInterval(async () => {
-    if (!navigator.onLine) return;
-    try {
-      await db.ref('locations/' + getUserId()).update({
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-      });
-    } catch (error) {
-      console.error('Location heartbeat failed:', error);
-    }
-  }, 30000);
-}

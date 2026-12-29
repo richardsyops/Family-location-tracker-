@@ -71,6 +71,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   const scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+
+  const apiPath = new URL('api/', scope).pathname;
+  if (url.pathname === apiPath.slice(0, -1) || url.pathname.startsWith(apiPath)) return;
+
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
