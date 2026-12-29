@@ -12,6 +12,7 @@ const editNameBtn = document.getElementById('edit-name-btn');
 const notificationBtn = document.getElementById('notification-enable-btn');
 const telemetry = document.getElementById('device-telemetry');
 const batteryWarning = document.getElementById('battery-warning');
+const breadcrumbToggle = document.getElementById('breadcrumb-opt-in');
 let pushEnabled = false;
 let battery = null;
 let latestTelemetry = { accuracy: null, speed: null };
@@ -136,6 +137,26 @@ export function initSidebar() {
   document.getElementById('wake-lock-btn').addEventListener('click', toggleWakeLock);
   updateNotificationButton();
   initBattery();
+  const currentUser = auth.currentUser;
+  const breadcrumbKey = currentUser ? 'family-tracker-breadcrumbs-enabled-' + currentUser.uid : null;
+  if (breadcrumbToggle && breadcrumbKey) {
+    try { breadcrumbToggle.checked = localStorage.getItem(breadcrumbKey) === 'true'; }
+    catch (error) { breadcrumbToggle.checked = false; }
+    breadcrumbToggle.addEventListener('change', async () => {
+      try {
+        if (breadcrumbToggle.checked) localStorage.setItem(breadcrumbKey, 'true');
+        else localStorage.removeItem(breadcrumbKey);
+      } catch (error) {
+        breadcrumbToggle.checked = false;
+        alert('This browser could not save the privacy setting. Movement history remains off.');
+        return;
+      }
+      if (!breadcrumbToggle.checked) {
+        try { await db.ref('breadcrumbs/' + currentUser.uid).remove(); }
+        catch (error) { console.warn('Movement history deletion will retry when connected:', error); }
+      }
+    });
+  }
   if (telemetryRef && telemetryListener) telemetryRef.off('value', telemetryListener);
   telemetryRef = db.ref('telemetry');
   telemetryListener = (snapshot) => {
