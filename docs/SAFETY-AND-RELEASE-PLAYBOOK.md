@@ -73,6 +73,9 @@ Important distinctions:
 - Validate latitude, longitude and accuracy before publishing.
 - Preserve the last good coordinates when a new fix is invalid.
 - Keep GPS fix time separate from app heartbeat time.
+- Adapt polling to movement and battery state; ignore stationary GPS drift within the configured accuracy radius.
+- Keep offline actions clearly marked as unsent. Expire queued fixes quickly and require explicit confirmation before sending a queued SOS.
+- Keep movement breadcrumbs disabled until the member opts in; throttle to 30 metres and prune after 24 hours.
 - Do not refresh the location timestamp merely because the app heartbeat succeeds.
 - Retry temporary GPS errors through the existing watch; permission denial requires user action.
 - Avoid excessively frequent database writes and battery-draining polling.
@@ -110,7 +113,7 @@ Important distinctions:
 
 Recommended defaults:
 - Store only the latest location in the live location record.
-- Do not add route history until there is a clear family need and explicit member consent.
+- Do not collect route history without explicit member consent. The limited breadcrumb feature is off by default, requires a per-member opt-in, samples at 30 metres, and prunes after 24 hours.
 - If emergency records are added, retain only the minimum fields needed to understand the incident.
 - Define a short, documented retention period and provide an administrator deletion process.
 - Never expose precise locations through public URLs, analytics events or notification text.
@@ -142,6 +145,11 @@ Recommended defaults:
 - Fresh GPS fix updates marker and location timestamp.
 - Invalid coordinates are rejected.
 - Poor accuracy does not replace a good fix.
+- Stationary GPS jitter does not move the shared marker.
+- Polling slows when the battery is low and adapts when movement resumes.
+- Offline location fixes expire quickly; offline check-ins expire within 30 minutes.
+- An offline SOS is visibly unsent and requires explicit confirmation after reconnecting.
+- Breadcrumbs are absent until opted in, sampled no more frequently than 30 metres, and pruned after 24 hours.
 - Permission denied displays a clear instruction.
 - Temporary unavailable/timeout errors do not permanently stop the watch.
 - Offline state is visible and no false successful sync is shown.
@@ -195,8 +203,8 @@ Before release:
 ### Safe zones
 Defer until background execution limitations are understood. A browser-only geofence cannot promise alerts when the browser is suspended or closed. A reliable implementation may require a native app or operating-system geofencing.
 
-### Location history
-Defer until consent, retention and deletion rules are defined. Continuous route history increases privacy risk and database cost.
+### Extended location history
+Full route history and long-term tracking remain deferred. The implemented breadcrumb option is deliberately limited: off by default, member opt-in, 30-metre sampling, 24-hour retention, and member-controlled deletion.
 
 ### Device battery status
 Treat as advisory only. Browser battery APIs are inconsistently supported and may be unavailable; never infer that a member is safe because battery data is present.
