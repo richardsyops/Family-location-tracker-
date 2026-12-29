@@ -3,6 +3,8 @@ const { getDatabase } = require('firebase-admin/database');
 const { getMessaging } = require('firebase-admin/messaging');
 const { onValueWritten } = require('firebase-functions/v2/database');
 
+const APP_URL = 'https://family-location-tracker.vercel.app/';
+
 initializeApp({
   databaseURL: 'https://family-safety-tracking-default-rtdb.europe-west1.firebasedatabase.app'
 });
@@ -12,6 +14,8 @@ const messaging = getMessaging();
 
 exports.notifyFamilyOnSos = onValueWritten(
   {
+    // The app stores each member's SOS flag on locations/{uid}/sos.
+    // Account approval and push registrations live at approved/{uid} and pushTokens/{uid}.
     ref: '/locations/{uid}/sos',
     instance: 'family-safety-tracking-default-rtdb',
     region: 'europe-west1'
@@ -19,8 +23,6 @@ exports.notifyFamilyOnSos = onValueWritten(
   async (event) => {
     const wasActive = event.data.before.val() === true;
     const isActive = event.data.after.val() === true;
-
-    // Notify only on a new SOS activation, not on unrelated location updates.
     if (wasActive || !isActive) return;
 
     const senderUid = event.params.uid;
@@ -46,10 +48,9 @@ exports.notifyFamilyOnSos = onValueWritten(
     Object.entries(tokenTree).forEach(([uid, tokenRecords]) => {
       if (uid === senderUid || approved[uid] !== true || !tokenRecords ||
           typeof tokenRecords !== 'object') return;
-
       Object.entries(tokenRecords).forEach(([tokenId, record]) => {
-        if (record && typeof record.token === 'string' && record.token) {
-          targets.push({ uid, tokenId, token: record.token });
+        if (record && typeof record.token === 'string' && record.token.trim()) {
+          targets.push({ uid, tokenId, token: record.token.trim() });
         }
       });
     });
@@ -64,14 +65,14 @@ exports.notifyFamilyOnSos = onValueWritten(
         title: 'Family Tracker SOS',
         body: senderName + ' has requested help. Open Family Tracker to view their location.',
         senderUid,
-        url: '/'
+        url: APP_URL
       },
       webpush: {
-        headers: { Urgency: 'high' }
+        headers: { Urgency: 'high', TTL: '300' },
+        fcmOptions: { link: APP_URL }
       }
     };
 
-    // FCM multicast requests accept at most 500 registration tokens.
     for (let offset = 0; offset < targets.length; offset += 500) {
       const batch = targets.slice(offset, offset + 500);
       const response = await messaging.sendEachForMulticast({
@@ -92,9 +93,7 @@ exports.notifyFamilyOnSos = onValueWritten(
         }
       });
 
-      if (Object.keys(removals).length) {
-        await database.ref().update(removals);
-      }
+      if (Object.keys(removals).length) await database.ref().update(removals);
     }
   }
 );
