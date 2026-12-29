@@ -158,7 +158,7 @@ export function initSidebar() {
         return;
       }
       window.dispatchEvent(new Event('family-tracker:breadcrumb-preference-changed'));
-      if (!breadcrumbToggle.checked) {
+      if (!breadcrumbToggle.checked && navigator.onLine) {
         try {
           await db.ref('breadcrumbs/' + currentUser.uid).remove();
           localStorage.removeItem('family-tracker-breadcrumbs-delete-pending-' + currentUser.uid);
