@@ -83,8 +83,8 @@ export async function flushOfflineActions(uid, handlers, now = Date.now()) {
         const confirmed = await handlers.confirmSOS(action.payload);
         if (!confirmed) continue;
       }
-      await handler(action.payload);
-      sent += 1;
+      const result = await handler(action.payload);
+      if (result !== false) sent += 1;
     } catch (error) {
       retained.push(action);
     }
