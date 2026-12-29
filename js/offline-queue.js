@@ -42,9 +42,9 @@ export function enqueueOfflineAction(uid, type, payload, now = Date.now()) {
   return writeQueue(queue.slice(-30));
 }
 
-export function getOfflineActionCount(uid) {
+export function getOfflineActionCount(uid, now = Date.now()) {
   if (typeof uid !== 'string' || !uid) return 0;
-  return readQueue().filter((item) => item.uid === uid && item.expiresAt > Date.now()).length;
+  return readQueue().filter((item) => item.uid === uid && item.expiresAt > now).length;
 }
 
 export async function flushOfflineActions(uid, handlers, now = Date.now()) {
