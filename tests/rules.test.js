@@ -61,3 +61,11 @@ test('check-in records require core fields and paired coordinates', () => {
   assert.match(rules.checkins.$uid['.validate'], /hasChild\('lat'\)/);
   assert.match(rules.checkins.$uid['.validate'], /hasChild\('lng'\)/);
 });
+
+test('location, telemetry and safe-zone parent records require core schema fields', () => {
+  assert.match(rules.locations.$uid['.validate'], /hasChild\('name'\)/);
+  assert.match(rules.locations.$uid['.validate'], /hasChild\('lat'\)/);
+  assert.match(rules.locations.$uid['.validate'], /hasChild\('lng'\)/);
+  assert.match(rules.telemetry.$uid['.validate'], /updatedAt/);
+  assert.match(rules.safeZones.$zoneId['.validate'], /hasChildren/);
+});
