@@ -6,7 +6,10 @@ A lightweight family safety web app for approved family members to share their c
 
 - Email/password authentication with administrator approval
 - Family member list and live map updates
-- GPS accuracy checks and location freshness timestamps
+- Adaptive GPS polling, accuracy checks, jitter filtering and location freshness timestamps
+- Offline location/check-in queueing and explicitly confirmed SOS delivery after reconnect
+- Optional, member-controlled 24-hour movement breadcrumbs (30-metre sampling threshold)
+- Family-wide map fitting, member directions and low-battery GPS warnings
 - SOS activation, cancellation, in-page alert and optional alarm
 - Administrator approval, rejection and restoration workflow
 - Optional Firebase Cloud Messaging background SOS notifications (requires setup; see below)
@@ -15,7 +18,7 @@ A lightweight family safety web app for approved family members to share their c
 
 Open the hosted tracker over HTTPS in a supported browser and choose **Install app** or **Add to Home Screen**. On browsers that do not show an install prompt, use the browser menu to install it manually.
 
-The shared service worker caches the application shell and same-origin static files. The live map, map tiles, Firebase authentication, database updates and push delivery still require a working network connection. Offline mode does not show live or newly refreshed family locations.
+The shared service worker caches the application shell and same-origin static files. The live map, map tiles, Firebase authentication, database updates and push delivery still require a working network connection. Offline actions are stored locally with expiry limits: location fixes are discarded after 30 seconds, check-ins after 30 minutes, and queued SOS alerts after 5 minutes. A queued SOS is never sent automatically; the member must confirm delivery after reconnecting. The UI labels queued actions as not yet shared.
 
 ## Project structure
 
@@ -47,6 +50,10 @@ Background push requires all of the following:
 6. Each approved member explicitly enables notifications from the Family panel.
 
 Never put a VAPID private key, service-account JSON, Admin SDK credential or other server secret in this repository.
+
+### Optional movement breadcrumbs
+
+Movement history is off by default. A member can explicitly enable **Save my 24-hour movement trail** in the Family panel. When enabled, the tracker stores a breadcrumb only after at least 30 metres of movement and prunes entries older than 24 hours. A member can disable the setting to remove their stored breadcrumbs. Breadcrumbs are private to that member and administrators; they are not required for live location sharing.
 
 ### First administrator setup (one-time)
 
