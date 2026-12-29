@@ -96,9 +96,13 @@ async function flushQueuedActions() {
     location: sendLocation,
     checkin: sendQueuedCheckin,
     sos: sendQueuedSos,
-    confirmSOS: async () => window.confirm(
-      'An SOS was saved on this device while offline. Send it to your family now? It has not been sent yet.'
-    )
+    confirmSOS: async () => {
+      const confirmed = window.confirm(
+        'An SOS was saved on this device while offline. Send it to your family now? It has not been sent yet.'
+      );
+      if (!confirmed) window.dispatchEvent(new Event('family-tracker:sos-queue-cancelled'));
+      return confirmed;
+    }
   });
   if (sent > 0) setStatus(sent + ' saved action(s) synced');
 }
