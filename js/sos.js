@@ -19,6 +19,10 @@ let ignoreNextClick = false;
 
 export function initSos(user) {
   currentUid = user.uid;
+  window.addEventListener('family-tracker:sos-queue-cancelled', () => {
+    ownAlertQueued = false;
+    renderOwnButton();
+  });
   button.addEventListener('pointerdown', startHold);
   ['pointerup', 'pointerleave', 'pointercancel', 'contextmenu'].forEach((eventName) => {
     button.addEventListener(eventName, (event) => { if (eventName === 'contextmenu') event.preventDefault(); cancelHold(); });
@@ -118,7 +122,7 @@ async function cancelOwnAlert() {
 function renderOwnButton() {
   button.classList.toggle('active', ownAlertActive);
   button.setAttribute('aria-pressed', String(ownAlertActive));
-  label.textContent = ownAlertActive ? 'I’M SAFE · CANCEL SOS' : 'HOLD FOR SOS';
+  label.textContent = ownAlertActive ? 'I’M SAFE · CANCEL SOS' : ownAlertQueued ? 'SOS SAVED OFFLINE · CANCEL' : 'HOLD FOR SOS';
 }
 
 function playIncomingAlarm() {
