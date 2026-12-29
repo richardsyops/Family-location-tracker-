@@ -3,6 +3,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
 const CACHE_NAME = 'family-tracker-shell-v4';
+const APP_URL = 'https://family-location-tracker.vercel.app/';
 const APP_FILES = [
   './','./index.html','./manifest.webmanifest','./css/base.css','./css/map.css','./css/sidebar.css','./css/auth.css','./css/admin.css','./css/pwa.css',
   './js/main.js','./js/offline-queue.js','./js/pwa.js','./js/auth.js','./js/admin.js','./js/config.js','./js/firebase.js','./js/location.js','./js/map.js','./js/push.js','./js/session.js','./js/sidebar.js','./js/sos.js','./js/safety.js','./js/utils/geo.js','./js/utils/location.js','./js/utils/time.js','./js/utils/safety.js','./icons/icon-192.svg','./icons/icon-512.svg'
@@ -17,25 +18,31 @@ firebase.initializeApp({
   appId: "1:778400009939:web:29ed4eb571e3860c8d0e26"
 });
 const messaging = firebase.messaging();
+
 messaging.onBackgroundMessage((payload) => {
   const data = payload.data || {};
   return self.registration.showNotification(data.title || 'Family Tracker SOS', {
     body: data.body || 'A family member has requested help.',
     tag: data.senderUid ? 'family-sos-' + data.senderUid : 'family-sos',
-    renotify: true, requireInteraction: true,
-    data: { url: data.url || self.registration.scope }, vibrate: [400,200,400,200,800]
+    renotify: true,
+    requireInteraction: true,
+    data: { url: data.url || APP_URL },
+    vibrate: [400,200,400,200,800]
   });
 });
+
 self.addEventListener('install', (event) => event.waitUntil((async () => {
   const cache = await caches.open(CACHE_NAME);
   await cache.addAll(APP_FILES.map((path) => new URL(path, self.registration.scope).href));
   await self.skipWaiting();
 })()));
+
 self.addEventListener('activate', (event) => event.waitUntil((async () => {
   const names = await caches.keys();
   await Promise.all(names.filter((name) => name.startsWith('family-tracker-shell-') && name !== CACHE_NAME).map((name) => caches.delete(name)));
   await self.clients.claim();
 })()));
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -66,13 +73,19 @@ self.addEventListener('fetch', (event) => {
     } catch (error) { return new Response('', { status: 503, statusText: 'Offline' }); }
   })());
 });
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || self.registration.scope, self.registration.scope).href;
+  let target = APP_URL;
+  try {
+    const candidate = new URL(event.notification.data?.url || APP_URL);
+    if (candidate.origin === new URL(APP_URL).origin) target = candidate.href;
+  } catch (error) { /* Keep the fixed production destination. */ }
+
   event.waitUntil((async () => {
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clients) {
-      if (client.url.startsWith(self.registration.scope)) {
+      if (client.url.startsWith(new URL(APP_URL).origin)) {
         if ('navigate' in client) await client.navigate(target);
         return client.focus();
       }
