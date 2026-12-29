@@ -1,7 +1,7 @@
 import { db } from './firebase.js';
 import { getUserId, getUserName } from './session.js';
 import { updateMyPosition } from './map.js';
-import { enqueueOfflineAction, flushOfflineActions } from './offline-queue.js';
+import { enqueueOfflineAction, flushOfflineActions, hasOfflineAction } from './offline-queue.js';
 import {
   getAdaptiveLocationConfig,
   isValidGpsFix,
@@ -94,10 +94,15 @@ async function sendQueuedSos(payload) {
 async function flushQueuedActions() {
   const uid = getUserId();
   if (!uid || !navigator.onLine) return;
+  const hadQueuedSOS = hasOfflineAction(uid, 'sos');
+  let queuedSosSent = false;
   const sent = await flushOfflineActions(uid, {
     location: sendLocation,
     checkin: sendQueuedCheckin,
-    sos: sendQueuedSos,
+    sos: async (payload) => {
+      await sendQueuedSos(payload);
+      queuedSosSent = true;
+    },
     confirmSOS: async () => {
       const confirmed = window.confirm(
         'An SOS was saved on this device while offline. Send it to your family now? It has not been sent yet.'
@@ -106,6 +111,9 @@ async function flushQueuedActions() {
       return confirmed;
     }
   });
+  if (hadQueuedSOS && !hasOfflineAction(uid, 'sos')) {
+    window.dispatchEvent(new Event(queuedSosSent ? 'family-tracker:sos-sent' : 'family-tracker:sos-queue-cancelled'));
+  }
   if (sent > 0) setStatus(sent + ' saved action(s) synced');
 }
 
@@ -221,7 +229,7 @@ function requestPosition() {
   requestInFlight = true;
   const generation = pollGeneration;
   const config = getAdaptiveLocationConfig({
-    speed: lastFix ? lastFix.speed : 0,
+    speed: lastFix ? lastFix.speed : 2,
     batteryLevel: currentBatteryLevel(),
     charging: currentChargingState()
   });
