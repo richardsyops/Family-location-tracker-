@@ -170,8 +170,8 @@ async function publishFix(fix) {
   if (!uid) return;
   const payload = { ...fix, name: getUserName(), createdAt: Date.now() };
   if (!navigator.onLine) {
-    enqueueOfflineAction(uid, 'location', payload);
-    setStatus('GPS available · location saved locally, not shared yet');
+    const saved = enqueueOfflineAction(uid, 'location', payload);
+    setStatus(saved ? 'GPS available · location saved locally, not shared yet' : 'GPS available · offline storage unavailable, location not saved');
     return;
   }
 
@@ -236,8 +236,8 @@ function requestPosition() {
     } catch (error) {
       console.error('Location sync failed:', error);
       if (!navigator.onLine) {
-        enqueueOfflineAction(getUserId(), 'location', { ...fix, name: getUserName(), createdAt: Date.now() });
-        setStatus('GPS available · saved locally, sync pending');
+        const saved = enqueueOfflineAction(getUserId(), 'location', { ...fix, name: getUserName(), createdAt: Date.now() });
+        setStatus(saved ? 'GPS available · saved locally, sync pending' : 'GPS available · offline storage unavailable');
       } else {
         setStatus('GPS available · sync failed, check connection');
       }
