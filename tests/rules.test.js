@@ -47,8 +47,8 @@ test('location, telemetry and safe-zone numeric constraints are present', () => 
 
 test('breadcrumbs are private, self-writable and limited to a strict 24-hour schema', () => {
   const node = rules.breadcrumbs.$uid;
-  assert.match(node['.read'], /auth.uid === \\$uid/);
-  assert.match(node['.write'], /auth.uid === \\$uid/);
+  assert.match(node['.read'], /auth.uid === \$uid/);
+  assert.match(node['.write'], /auth.uid === \$uid/);
   assert.deepEqual(node['.indexOn'], ['recordedAt']);
   assert.equal(node.$entryId.$other['.validate'], false);
   assert.match(node.$entryId.recordedAt['.validate'], /86400000/);
