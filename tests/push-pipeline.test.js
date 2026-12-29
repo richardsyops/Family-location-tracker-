@@ -74,6 +74,7 @@ test('Cloud Functions uses Node 22 and declares required Firebase SDKs', async (
 test('Vercel SOS API requires ID-token auth, approval, and active SOS before dispatch', async () => {
   const api = await read('api/sos-push.js');
   assert.match(api, /verifyIdToken/);
+  assert.match(api, /Bearer\\s/);
   assert.match(api, /approved\[uid\] !== true/);
   assert.match(api, /senderLocation\.sos !== true/);
   assert.match(api, /sendEachForMulticast/);

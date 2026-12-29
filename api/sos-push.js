@@ -48,7 +48,7 @@ export function createSosPushHandler({ getAdmin = getFirebaseAdmin } = {}) {
     }
 
     const authorization = request.headers?.authorization || request.headers?.Authorization || '';
-    const match = /^Bearer\\s+([^\\s]+)$/i.exec(authorization);
+    const match = /^Bearer\s+([^\s]+)$/i.exec(authorization);
     if (!match) return sendJson(response, 401, { error: 'Authentication required' });
 
     let firebaseAdmin;
