@@ -214,7 +214,9 @@ export function requireApproval(timeoutMs = 9000) {
     };
 
     setMode('login');
-    showView('loading');
+    // Keep the usable login form visible while Firebase restores auth state.
+    // A slow onAuthStateChanged callback must never trap logged-out users on a spinner.
+    showView('login');
     armTimeout();
 
     try {

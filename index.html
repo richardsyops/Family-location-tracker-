@@ -67,9 +67,9 @@
 <button id="sos-btn" type="button" aria-pressed="false"><span class="sos-ring"></span><span id="sos-label">HOLD FOR SOS</span></button>
 <div id="auth-overlay">
   <div id="auth-card">
-    <div id="auth-loading-view"><p>Checking your access…</p></div>
+    <div id="auth-loading-view" class="hidden"><p>Checking your access…</p></div>
     <div id="auth-error-view" class="hidden"><h1>Access check failed</h1><p id="auth-error-message" role="alert" aria-live="assertive">We could not verify your access.</p><button id="auth-retry-check" class="auth-primary-btn" type="button">Retry</button><button id="auth-error-logout" class="auth-link-btn" type="button">Log out</button></div>
-    <div id="auth-login-view" class="hidden">
+    <div id="auth-login-view">
       <p class="panel-kicker">PRIVATE FAMILY NETWORK</p><h1>Family Tracker</h1><p id="auth-subtitle">Log in to continue</p>
       <form id="auth-form">
         <input id="auth-name" class="hidden" type="text" placeholder="Your name" autocomplete="name" maxlength="40" />

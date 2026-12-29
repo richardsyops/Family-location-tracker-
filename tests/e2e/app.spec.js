@@ -9,6 +9,8 @@ test('application shell exposes the private tracker and core controls', async ({
   await expect(page).toHaveTitle(/Family Location Tracker/);
   await expect(page.locator('#map')).toBeAttached();
   await expect(page.locator('#auth-overlay')).toBeVisible();
+  await expect(page.locator('#auth-login-view')).toBeVisible();
+  await expect(page.locator('#auth-loading-view')).toBeHidden();
   await expect(page.locator('#sos-btn')).toBeVisible();
   await expect(page.locator('#fit-family-btn')).toBeVisible();
   await expect(page.locator('#sidebar-toggle')).toBeVisible();

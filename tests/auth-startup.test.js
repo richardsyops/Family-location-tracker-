@@ -9,6 +9,7 @@ test('startup approval checks have a finite timeout and clean up Firebase listen
   assert.match(auth, /requireApproval\(timeoutMs = 9000\)/);
   assert.match(auth, /setTimeout\(/);
   assert.match(auth, /Access verification timed out/);
+  assert.match(auth, /showView\('login'\);\s*armTimeout\(\);/);
   assert.match(auth, /auth\.onAuthStateChanged\([\s\S]*?, fail\)/);
   assert.match(auth, /approvedRef\.off\('value', onApproved\)/);
   assert.match(auth, /rejectedRef\.off\('value', onRejected\)/);
@@ -36,6 +37,6 @@ test('main startup routes approval errors to the recoverable auth view', async (
 
 test('service worker advances its shell cache version to invalidate stale scripts', async () => {
   const worker = await read('firebase-messaging-sw.js');
-  assert.match(worker, /family-tracker-shell-v6/);
-  assert.doesNotMatch(worker, /family-tracker-shell-v5/);
+  assert.match(worker, /family-tracker-shell-v7/);
+  assert.doesNotMatch(worker, /family-tracker-shell-v6/);
 });
