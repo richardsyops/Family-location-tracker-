@@ -18,7 +18,7 @@ A lightweight family safety web app for approved family members to share their c
 
 Open the hosted tracker over HTTPS in a supported browser and choose **Install app** or **Add to Home Screen**. On browsers that do not show an install prompt, use the browser menu to install it manually.
 
-The shared service worker caches the application shell and same-origin static files. The live map, map tiles, Firebase authentication, database updates and push delivery still require a working network connection. Offline actions are stored locally with expiry limits: location fixes are discarded after 30 seconds, check-ins after 30 minutes, and queued SOS alerts after 5 minutes. A queued SOS is never sent automatically; the member must confirm delivery after reconnecting. The UI labels queued actions as not yet shared.
+The shared service worker caches the application shell and same-origin static files. The live map, map tiles, Firebase authentication, database updates and push delivery still require a working network connection. Offline actions are stored locally with expiry limits: location fixes are discarded after 30 seconds, check-ins after 30 minutes, and queued SOS alerts after 5 minutes. A queued SOS is never sent automatically; the member must confirm delivery after reconnecting. The UI labels queued actions as not yet shared. The short-lived queue is held in this browser's local storage, scoped to the signed-in account; it is not encrypted and should not be used on an untrusted shared device.
 
 ## Project structure
 
