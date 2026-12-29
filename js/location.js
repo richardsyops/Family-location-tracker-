@@ -136,6 +136,11 @@ function isBreadcrumbsEnabled(uid) {
   catch (error) { return false; }
 }
 
+function isBreadcrumbDeletionPending(uid) {
+  try { return localStorage.getItem('family-tracker-breadcrumbs-delete-pending-' + uid) === 'true'; }
+  catch (error) { return false; }
+}
+
 function currentBatteryLevel() {
   return battery ? battery.level * 100 : null;
 }
@@ -168,6 +173,7 @@ async function saveBreadcrumb(fix) {
     await pruneBreadcrumbs(uid);
   } catch (error) {
     console.warn('Location breadcrumb could not sync:', error);
+    setStatus('GPS live · movement trail could not sync; check connection or Firebase rules');
   }
 }
 
@@ -185,7 +191,11 @@ async function initializeBreadcrumbs(uid) {
   const ref = db.ref('breadcrumbs/' + uid);
   if (!isBreadcrumbsEnabled(uid)) {
     lastBreadcrumb = null;
-    await ref.remove();
+    if (isBreadcrumbDeletionPending(uid)) {
+      await ref.remove();
+      try { localStorage.removeItem('family-tracker-breadcrumbs-delete-pending-' + uid); }
+      catch (error) { console.warn('Breadcrumb deletion state could not be cleared:', error); }
+    }
     return;
   }
   await pruneBreadcrumbs(uid);
@@ -219,8 +229,8 @@ async function publishFix(fix) {
     movement: fix.speed >= 8.3 ? 'Driving' : fix.speed >= 0.7 ? 'Walking' : 'Stationary',
     updatedAt: firebase.database.ServerValue.TIMESTAMP
   });
-  await saveBreadcrumb(fix);
   setStatus('Live GPS · ±' + Math.round(fix.accuracy) + ' m');
+  await saveBreadcrumb(fix);
 }
 
 function requestPosition() {
