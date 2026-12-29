@@ -9,7 +9,7 @@ function readQueue() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     return Array.isArray(value) ? value.filter((item) =>
-      item && typeof item.uid === 'string' &&
+      item && typeof item.uid === 'string' && item.uid.length <= 128 && !item.uid.includes('/') &&
       Object.prototype.hasOwnProperty.call(ACTION_TTL, item.type) &&
       Number.isFinite(item.createdAt) && item.payload && typeof item.payload === 'object'
     ) : [];
@@ -28,7 +28,7 @@ function writeQueue(queue) {
 }
 
 export function enqueueOfflineAction(uid, type, payload, now = Date.now()) {
-  if (typeof uid !== 'string' || !uid || !Object.prototype.hasOwnProperty.call(ACTION_TTL, type) ||
+  if (typeof uid !== 'string' || !uid || uid.length > 128 || uid.includes('/') || !Object.prototype.hasOwnProperty.call(ACTION_TTL, type) ||
       !payload || typeof payload !== 'object' || !Number.isFinite(now)) return false;
 
   const queue = readQueue().filter((item) => !(item.uid === uid && item.type === type));
@@ -43,7 +43,7 @@ export function enqueueOfflineAction(uid, type, payload, now = Date.now()) {
 }
 
 export function removeOfflineAction(uid, type) {
-  if (typeof uid !== 'string' || !uid || !Object.prototype.hasOwnProperty.call(ACTION_TTL, type)) return false;
+  if (typeof uid !== 'string' || !uid || uid.length > 128 || uid.includes('/') || !Object.prototype.hasOwnProperty.call(ACTION_TTL, type)) return false;
   return writeQueue(readQueue().filter((item) => !(item.uid === uid && item.type === type)));
 }
 
