@@ -124,6 +124,11 @@ function checkLocationFreshness() {
   setStatus(lastGoodFixAt ? 'GPS location is stale · waiting for a fresh fix' : 'Waiting for GPS · check location permission');
 }
 
+function isBreadcrumbsEnabled(uid) {
+  try { return localStorage.getItem('family-tracker-breadcrumbs-enabled-' + uid) === 'true'; }
+  catch (error) { return false; }
+}
+
 function currentBatteryLevel() {
   return battery ? battery.level * 100 : null;
 }
@@ -143,7 +148,7 @@ function scheduleNext(intervalMs) {
 
 async function saveBreadcrumb(fix) {
   const uid = getUserId();
-  if (!uid || localStorage.getItem('family-tracker-breadcrumbs-enabled-' + uid) !== 'true') return;
+  if (!uid || !isBreadcrumbsEnabled(uid)) return;
   if (!navigator.onLine || !shouldRecordBreadcrumb(lastBreadcrumb, fix, 30)) return;
   try {
     await db.ref('breadcrumbs/' + uid).push().set({
