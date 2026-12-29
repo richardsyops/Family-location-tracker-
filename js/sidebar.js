@@ -35,7 +35,8 @@ function timeAgo(timestamp) {
 function setSidebarOpen(open) {
   sidebar.classList.toggle('hidden', !open);
   toggleBtn.setAttribute('aria-expanded', String(open));
-  if (open) recenterOnFamily();
+  if (open) { sidebar.dataset.sheetState = 'peek'; recenterOnFamily(); }
+  else { delete sidebar.dataset.sheetState; toggleBtn.focus(); }
 }
 function updateTelemetry() {
   const formatted = formatTelemetry({
@@ -47,6 +48,7 @@ function updateTelemetry() {
   telemetry.querySelector('[data-battery]').textContent = formatted.battery;
   telemetry.querySelector('[data-movement]').textContent = formatted.movement;
   telemetry.querySelector('[data-accuracy]').textContent = formatted.accuracy;
+  telemetry.classList.toggle('is-loading', !batteryReady && latestTelemetry.accuracy === null);
   if (batteryWarning) {
     const low = battery && battery.level <= 0.15 && !battery.charging;
     batteryWarning.classList.toggle('hidden', !low);
@@ -135,7 +137,26 @@ async function toggleWakeLock() {
     });
   } catch (error) { button.textContent = 'Wake lock unavailable'; }
 }
+function initSheetGestures() {
+  const handle = document.getElementById('sidebar-sheet-handle');
+  let startY = null;
+  handle?.addEventListener('pointerdown', (event) => { startY = event.clientY; handle.setPointerCapture(event.pointerId); });
+  handle?.addEventListener('pointerup', (event) => {
+    if (startY === null) return;
+    const delta = startY - event.clientY;
+    startY = null;
+    if (Math.abs(delta) > 28) sidebar.dataset.sheetState = delta > 0 ? 'expanded' : 'peek';
+  });
+  handle?.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp') sidebar.dataset.sheetState = 'expanded';
+    if (event.key === 'ArrowDown') sidebar.dataset.sheetState = 'peek';
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !sidebar.classList.contains('hidden')) setSidebarOpen(false);
+  });
+}
 export function initSidebar() {
+  initSheetGestures();
   toggleBtn.addEventListener('click', () => setSidebarOpen(sidebar.classList.contains('hidden')));
   closeBtn.addEventListener('click', () => setSidebarOpen(false));
   editNameBtn.addEventListener('click', editMyName);
