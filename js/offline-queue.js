@@ -42,6 +42,11 @@ export function enqueueOfflineAction(uid, type, payload, now = Date.now()) {
   return writeQueue(queue.slice(-30));
 }
 
+export function removeOfflineAction(uid, type) {
+  if (typeof uid !== 'string' || !uid || !Object.prototype.hasOwnProperty.call(ACTION_TTL, type)) return false;
+  return writeQueue(readQueue().filter((item) => !(item.uid === uid && item.type === type)));
+}
+
 export function getOfflineActionCount(uid, now = Date.now()) {
   if (typeof uid !== 'string' || !uid) return 0;
   return readQueue().filter((item) => item.uid === uid && item.expiresAt > now).length;
