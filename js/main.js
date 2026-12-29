@@ -1,6 +1,6 @@
 import { requireApproval } from './auth.js';
 import { setSession } from './session.js';
-import { initMap, updateOtherMarkers, focusOn } from './map.js';
+import { initMap, updateOtherMarkers, focusOn, recenterOnFamily } from './map.js';
 import { startLocationSharing, listenToFamily, onPosition, getLastPosition } from './location.js';
 import { initSidebar, updateSidebar, updateOwnTelemetry } from './sidebar.js';
 import { initAdmin } from './admin.js';
@@ -40,6 +40,7 @@ async function start() {
       updateSos(allLocations, user.uid);
     });
     safety.start();
+    document.getElementById('fit-family-btn').addEventListener('click', recenterOnFamily);
     document.getElementById('locate-btn').addEventListener('click', () => {
       const position = getLastPosition();
       if (position) focusOn(position.lat, position.lng);
