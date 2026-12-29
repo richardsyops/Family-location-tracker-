@@ -32,6 +32,7 @@ test('SOS push uses high-priority web push and the production click destination'
   assert.match(worker, /onBackgroundMessage/);
   assert.match(worker, /showNotification/);
   assert.match(worker, /notificationclick/);
+  assert.ok(worker.indexOf("self.addEventListener('notificationclick'") < worker.indexOf('importScripts('));
   assert.match(worker, /https:\/\/family-location-tracker\.vercel\.app\//);
 });
 
@@ -45,6 +46,8 @@ test('FCM invalid and expired registration tokens are removed', async () => {
 test('browser push handles foreground messages, token refresh and missing VAPID setup', async () => {
   const source = await read('js/push.js');
   assert.match(source, /messaging\.onMessage/);
+  assert.match(source, /getElementById\('toast'\)/);
+  assert.match(source, /family-tracker:foreground-push/);
   assert.match(source, /messaging\.getToken/);
   assert.match(source, /firebaseMessagingVapidKey/);
   assert.match(source, /public Web Push VAPID key/);
