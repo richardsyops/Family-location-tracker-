@@ -94,7 +94,6 @@ async function sendQueuedSos(payload) {
 async function flushQueuedActions() {
   const uid = getUserId();
   if (!uid || !navigator.onLine) return;
-  const hadQueuedSOS = hasOfflineAction(uid, 'sos');
   let queuedSosSent = false;
   const sent = await flushOfflineActions(uid, {
     location: sendLocation,
@@ -111,7 +110,7 @@ async function flushQueuedActions() {
       return confirmed;
     }
   });
-  if (hadQueuedSOS && !hasOfflineAction(uid, 'sos')) {
+  if (!hasOfflineAction(uid, 'sos')) {
     window.dispatchEvent(new Event(queuedSosSent ? 'family-tracker:sos-sent' : 'family-tracker:sos-queue-cancelled'));
   }
   if (sent > 0) setStatus(sent + ' saved action(s) synced');
