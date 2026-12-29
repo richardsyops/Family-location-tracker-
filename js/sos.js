@@ -36,7 +36,11 @@ export function initSos(user) {
   button.addEventListener('click', () => {
     if (ignoreNextClick) { ignoreNextClick = false; return; }
     if (ownAlertQueued) {
-      removeOfflineAction(currentUid, 'sos');
+      const removed = removeOfflineAction(currentUid, 'sos');
+      if (!removed) {
+        label.textContent = 'CANCEL FAILED · RETRY';
+        return;
+      }
       ownAlertQueued = false;
       renderOwnButton();
       return;
