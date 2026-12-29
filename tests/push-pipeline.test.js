@@ -96,3 +96,14 @@ test('service worker bypasses the Vercel API route instead of caching or interce
   assert.match(worker, /apiPath/);
   assert.match(worker, /url\.pathname\.startsWith\(apiPath\)/);
 });
+
+
+test('map uses keyless OpenStreetMap tiles with proper attribution in both themes', async () => {
+  const map = await read('js/map.js');
+  const css = await read('css/map.css');
+  assert.match(map, /https:\/\/\{s\}\.tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/);
+  assert.match(map, /OpenStreetMap contributors/);
+  assert.doesNotMatch(map, /basemaps\.cartocdn\.com/);
+  assert.match(map, /darkTiles = L\.tileLayer\(openStreetMapTiles/);
+  assert.match(css, /body\[data-map-theme="dark"\] #map \.leaflet-tile-pane\{filter:invert\(1\)/);
+});

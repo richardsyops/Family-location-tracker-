@@ -9,15 +9,17 @@ let currentTheme = 'light';
 const otherMarkers = {};
 const zoneLayers = {};
 
-const tileOptions = { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' };
+const tileOptions = { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' };
 
 export function initMap() {
   if (map) return map;
   map = L.map('map', { zoomControl: false, preferCanvas: true }).setView([9.082, 8.6753], 6);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  lightTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { ...tileOptions, subdomains: 'abcd' });
-  darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileOptions, subdomains: 'abcd' });
+  const openStreetMapTiles = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  lightTiles = L.tileLayer(openStreetMapTiles, { ...tileOptions, subdomains: 'abc' });
+  darkTiles = L.tileLayer(openStreetMapTiles, { ...tileOptions, subdomains: 'abc' });
   lightTiles.addTo(map);
+  document.body.dataset.mapTheme = currentTheme;
   window.setTimeout(() => map.invalidateSize(), 120);
   document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
   window.addEventListener('resize', () => map && map.invalidateSize());
