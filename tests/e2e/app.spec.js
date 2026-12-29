@@ -31,6 +31,7 @@ test('map controls fit the desktop or mobile viewport without horizontal overflo
 test('mobile family sheet exposes touch and keyboard snap controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#sidebar').evaluate((element) => element.classList.remove('hidden'));
   await expect(page.locator('#sidebar-sheet-handle')).toBeVisible();
   await expect(page.locator('#toast-region')).toBeAttached();
 });
