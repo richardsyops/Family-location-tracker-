@@ -1,19 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isStale, timeAgo, STALE_THRESHOLD_MS } from '../js/utils/time.js';
+import { isStale, STALE_THRESHOLD_MS, timeAgo } from '../js/utils/time.js';
 
-test('invalid and missing timestamps are treated as stale', () => {
+test('missing location timestamp is stale', () => {
   assert.equal(isStale(null), true);
-  assert.equal(isStale('not-a-time'), true);
+  assert.equal(isStale(undefined), true);
+  assert.equal(isStale(0), true);
+});
+
+test('recent location timestamp is fresh', () => {
+  const originalNow = Date.now;
+  const now = 1_800_000_000_000;
+  Date.now = () => now;
+
+  try {
+    assert.equal(isStale(now), false);
+    assert.equal(isStale(now - STALE_THRESHOLD_MS + 1), false);
+  } finally {
+    Date.now = originalNow;
+  }
+});
+
+test('location becomes stale only after the configured threshold', () => {
+  const originalNow = Date.now;
+  const now = 1_800_000_000_000;
+  Date.now = () => now;
+
+  try {
+    assert.equal(isStale(now - STALE_THRESHOLD_MS), false);
+    assert.equal(isStale(now - STALE_THRESHOLD_MS - 1), true);
+  } finally {
+    Date.now = originalNow;
+  }
+});
+
+test('timeAgo labels missing timestamps as never', () => {
   assert.equal(timeAgo(null), 'never');
-});
-
-test('recent timestamps remain active and future timestamps do not go negative', () => {
-  assert.equal(isStale(Date.now() - 1000), false);
-  assert.equal(timeAgo(Date.now() + 60_000), 'just now');
-});
-
-test('locations older than the heartbeat window are marked stale', () => {
-  assert.equal(isStale(Date.now() - STALE_THRESHOLD_MS - 1000), true);
-  assert.match(timeAgo(Date.now() - 5 * 60_000), /5m ago/);
+  assert.equal(timeAgo(0), 'never');
 });

@@ -1,15 +1,12 @@
-// The login gate. It runs FIRST. The map and everything else only start
-// after requireApproval() finishes, which only happens for approved people.
 import { auth, db } from './firebase.js';
 
 const el = (id) => document.getElementById(id);
-
-// ---- Grab the pieces of the login screen (all defined in index.html) ----
 const overlay = el('auth-overlay');
 const views = {
   loading: el('auth-loading-view'),
   login: el('auth-login-view'),
-  waiting: el('auth-waiting-view')
+  waiting: el('auth-waiting-view'),
+  rejected: el('auth-rejected-view')
 };
 const form = el('auth-form');
 const subtitleEl = el('auth-subtitle');
@@ -18,63 +15,60 @@ const emailInput = el('auth-email');
 const passwordInput = el('auth-password');
 const submitBtn = el('auth-submit');
 const messageEl = el('auth-message');
+const waitingMessage = el('auth-waiting-message');
+const retryRequestBtn = el('auth-retry-request');
 const toggleBtn = el('auth-toggle');
 const forgotBtn = el('auth-forgot');
-const logoutBtn = el('auth-logout-btn');
 
-let mode = 'login';   // 'login' or 'signup'
-let signupName = '';  // remembered because Firebase saves the name a moment after the account is created
+let mode = 'login';
+let signupName = '';
 
-// ---- Small helpers ----
 function showView(name) {
   overlay.classList.remove('hidden');
-  Object.keys(views).forEach((key) => {
-    views[key].classList.toggle('hidden', key !== name);
-  });
+  Object.entries(views).forEach(([key, view]) => view.classList.toggle('hidden', key !== name));
 }
 
 function setMode(newMode) {
   mode = newMode;
   const isSignup = mode === 'signup';
   nameInput.classList.toggle('hidden', !isSignup);
+  nameInput.required = isSignup;
   forgotBtn.classList.toggle('hidden', isSignup);
   passwordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
   subtitleEl.textContent = isSignup
-    ? 'Request access. The admin has to approve you before you can get in.'
+    ? 'Create an account. An administrator must approve access.'
     : 'Log in to continue';
   submitBtn.textContent = isSignup ? 'Request access' : 'Log in';
-  toggleBtn.textContent = isSignup ? 'Already approved? Log in' : 'New here? Request access';
+  toggleBtn.textContent = isSignup ? 'Already have an account? Log in' : 'New here? Request access';
   messageEl.textContent = '';
 }
 
-// Firebase error codes are ugly, so we translate the common ones
 function friendlyError(error) {
   const messages = {
-    'auth/invalid-email': "That email doesn't look right.",
+    'auth/invalid-email': "That email address doesn't look right.",
     'auth/invalid-credential': 'Wrong email or password.',
     'auth/wrong-password': 'Wrong email or password.',
     'auth/user-not-found': 'Wrong email or password.',
     'auth/email-already-in-use': 'That email already has an account. Try logging in.',
     'auth/weak-password': 'Password must be at least 6 characters.',
-    'auth/too-many-requests': 'Too many tries. Wait a bit and try again.',
-    'auth/network-request-failed': 'No internet. Check your connection.'
+    'auth/too-many-requests': 'Too many attempts. Wait a while and try again.',
+    'auth/network-request-failed': 'Connection failed. Check your internet.'
   };
-  return messages[error.code] || 'Something went wrong. Try again.';
+  return messages[error.code] || 'Something went wrong. Please try again.';
 }
 
-// ---- Form actions ----
 form.addEventListener('submit', async (event) => {
-  event.preventDefault(); // stop the page from reloading
+  event.preventDefault();
   const email = emailInput.value.trim();
   const password = passwordInput.value;
   const name = nameInput.value.trim();
 
-  if (!email || !password) {
-    messageEl.textContent = 'Enter your email and password.';
+  if (!email || !password || (mode === 'signup' && !name)) {
+    messageEl.textContent = 'Complete all required fields.';
     return;
   }
-  if (mode === 'signup' && !name) {
-    messageEl.textContent = 'Enter your name so the admin knows who you are.';
+  if (mode === 'signup' && name.length > 40) {
+    messageEl.textContent = 'Your name must be 40 characters or fewer.';
     return;
   }
 
@@ -82,17 +76,17 @@ form.addEventListener('submit', async (event) => {
   messageEl.textContent = '';
   try {
     if (mode === 'signup') {
-      signupName = name; // set BEFORE creating the account, see comment at the top
-      const cred = await auth.createUserWithEmailAndPassword(email, password);
-      await cred.user.updateProfile({ displayName: name });
+      signupName = name;
+      const credential = await auth.createUserWithEmailAndPassword(email, password);
+      await credential.user.updateProfile({ displayName: name });
     } else {
       await auth.signInWithEmailAndPassword(email, password);
     }
-    // Success: onAuthStateChanged (below) takes over from here
   } catch (error) {
     messageEl.textContent = friendlyError(error);
+  } finally {
+    submitBtn.disabled = false;
   }
-  submitBtn.disabled = false;
 });
 
 toggleBtn.addEventListener('click', () => setMode(mode === 'login' ? 'signup' : 'login'));
@@ -100,54 +94,61 @@ toggleBtn.addEventListener('click', () => setMode(mode === 'login' ? 'signup' : 
 forgotBtn.addEventListener('click', async () => {
   const email = emailInput.value.trim();
   if (!email) {
-    messageEl.textContent = 'Type your email above first, then tap this again.';
+    messageEl.textContent = 'Enter your email first.';
     return;
   }
   try {
     await auth.sendPasswordResetEmail(email);
-    messageEl.textContent = 'Reset link sent. Check your email (and spam folder).';
+    messageEl.textContent = 'Password reset link sent. Check your inbox and spam folder.';
   } catch (error) {
     messageEl.textContent = friendlyError(error);
   }
 });
 
-logoutBtn.addEventListener('click', () => auth.signOut());
+['auth-logout-btn', 'auth-rejected-logout-btn'].forEach((id) => {
+  el(id).addEventListener('click', () => auth.signOut());
+});
 
-export function logout() {
-  return auth.signOut();
-}
-
-// ---- Tell the admin someone is knocking ----
-function sendAccessRequest(user) {
-  return db.ref('pending/' + user.uid).set({
-    name: user.displayName || signupName || 'Unknown',
-    email: user.email,
+async function sendAccessRequest(user) {
+  await db.ref('pending/' + user.uid).set({
+    name: user.displayName || signupName || (user.email ? user.email.split('@')[0] : 'Unknown'),
+    email: user.email || '',
     requestedAt: firebase.database.ServerValue.TIMESTAMP
-  }).catch((error) => console.warn('Could not send request:', error.message));
+  });
 }
 
-// ---- The gate itself ----
-// Usage in main.js:   const user = await requireApproval();
-// The promise only finishes once this person is logged in AND approved.
+retryRequestBtn.addEventListener('click', async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  retryRequestBtn.disabled = true;
+  waitingMessage.textContent = 'Sending request…';
+  try {
+    await sendAccessRequest(user);
+    waitingMessage.textContent = 'Your request has been sent. An administrator must approve access.';
+  } catch (error) {
+    console.error('Could not send access request:', error);
+    waitingMessage.textContent = 'Request could not be sent. Check your connection and try again.';
+  } finally {
+    retryRequestBtn.disabled = false;
+  }
+});
+
 export function requireApproval() {
   return new Promise((resolve) => {
-    let stopWatching = null;
+    let stopWatching = () => {};
     let unlocked = false;
     let requestSent = false;
 
     setMode('login');
-    showView('loading'); // avoids a flash of the login form while Firebase restores an old session
+    showView('loading');
 
     auth.onAuthStateChanged((user) => {
-      // Clean up the previous approval listener, if any
-      if (stopWatching) {
-        stopWatching();
-        stopWatching = null;
-      }
+      stopWatching();
+      stopWatching = () => {};
       requestSent = false;
 
       if (!user) {
-        if (unlocked) {          // they logged out from inside the app
+        if (unlocked) {
           location.reload();
           return;
         }
@@ -157,34 +158,68 @@ export function requireApproval() {
       }
 
       showView('loading');
-      // Watch approved/<my id> live, so the moment the admin approves, we unlock
       const approvedRef = db.ref('approved/' + user.uid);
+      const rejectedRef = db.ref('rejected/' + user.uid);
+      let approvedLoaded = false;
+      let rejectedLoaded = false;
+      let isApproved = false;
+      let isRejected = false;
 
-      const onChange = (snapshot) => {
-        if (snapshot.val() === true) {
+      const onError = (error) => {
+        console.error('Access check failed:', error);
+        showView('login');
+        messageEl.textContent = 'Could not check access. Check your connection and database rules.';
+      };
+
+      const updateGate = () => {
+        if (!approvedLoaded || !rejectedLoaded) return;
+
+        if (isApproved) {
           unlocked = true;
           overlay.classList.add('hidden');
           resolve(user);
-        } else {
-          if (unlocked) {        // approval was taken away while they were using the app
-            location.reload();
-            return;
-          }
-          showView('waiting');
-          if (!requestSent) {
-            requestSent = true;
-            sendAccessRequest(user);
-          }
+          return;
+        }
+        if (unlocked) {
+          location.reload();
+          return;
+        }
+        if (isRejected) {
+          showView('rejected');
+          return;
+        }
+
+        showView('waiting');
+        if (!requestSent) {
+          requestSent = true;
+          waitingMessage.textContent = 'Sending your access request…';
+          sendAccessRequest(user).then(() => {
+            waitingMessage.textContent = 'Your request has been sent. An administrator must approve access.';
+          }).catch((error) => {
+            requestSent = false;
+            console.error('Could not send access request:', error);
+            waitingMessage.textContent = 'Request could not be sent. Use the retry button.';
+          });
         }
       };
 
-      const onError = () => {
-        showView('login');
-        messageEl.textContent = 'Could not check your approval. Try again.';
+      const onApproved = (snapshot) => {
+        isApproved = snapshot.val() === true;
+        approvedLoaded = true;
+        updateGate();
+      };
+      const onRejected = (snapshot) => {
+        isRejected = Boolean(snapshot.val());
+        rejectedLoaded = true;
+        updateGate();
       };
 
-      approvedRef.on('value', onChange, onError);
-      stopWatching = () => approvedRef.off('value', onChange);
+      approvedRef.on('value', onApproved, onError);
+      rejectedRef.on('value', onRejected, onError);
+      stopWatching = () => {
+        approvedRef.off('value', onApproved);
+        rejectedRef.off('value', onRejected);
+      };
     });
   });
 }

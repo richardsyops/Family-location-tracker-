@@ -1,7 +1,6 @@
 import { firebaseConfig } from './config.js';
 
-// Firebase compat SDK is loaded before the module entry point in index.html.
-// Keep initialization idempotent so every module shares one app instance.
+// Firebase compat SDKs are loaded before this ES module in index.html.
 if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
