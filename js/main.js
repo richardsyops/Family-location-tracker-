@@ -1,4 +1,4 @@
-import { requireApproval } from './auth.js';
+import { requireApproval, showApprovalError } from './auth.js';
 import { setSession } from './session.js';
 import { initMap, updateOtherMarkers, focusOn, recenterOnFamily } from './map.js';
 import { startLocationSharing, listenToFamily, onPosition, getLastPosition } from './location.js';
@@ -9,18 +9,26 @@ import { initSafety } from './safety.js';
 
 const statusText = document.getElementById('status-text');
 
+try {
+  initMap();
+  statusText.textContent = 'Map ready · waiting for secure access';
+} catch (error) {
+  console.error('Map initialization failed:', error);
+  statusText.textContent = 'Map tiles could not load. Check your connection.';
+}
+
 async function start() {
-  // Render a useful base map before authentication or GPS can delay startup.
+  let user;
   try {
-    initMap();
-    statusText.textContent = 'Map ready · waiting for secure access';
+    user = await requireApproval(9000);
   } catch (error) {
-    console.error('Map initialization failed:', error);
-    statusText.textContent = 'Map tiles could not load. Check your connection.';
+    console.error('Tracker access verification failed:', error);
+    statusText.textContent = 'Access verification failed. Retry or log out.';
+    showApprovalError(error, start);
+    return;
   }
 
   try {
-    const user = await requireApproval();
     setSession(user);
     initSidebar();
     initSos(user);
@@ -47,7 +55,7 @@ async function start() {
     });
   } catch (error) {
     console.error('Tracker startup failed:', error);
-    statusText.textContent = 'Tracker access could not be verified. Check your connection and reload.';
+    statusText.textContent = 'Tracker could not finish starting. Reload after checking your connection.';
   }
 }
 

@@ -83,3 +83,22 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+
+#auth-card .auth-primary-btn {
+  width: 100%;
+  margin: 8px 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #236b9b;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#auth-card button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

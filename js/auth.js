@@ -6,7 +6,8 @@ const views = {
   loading: el('auth-loading-view'),
   login: el('auth-login-view'),
   waiting: el('auth-waiting-view'),
-  rejected: el('auth-rejected-view')
+  rejected: el('auth-rejected-view'),
+  error: el('auth-error-view')
 };
 const form = el('auth-form');
 const subtitleEl = el('auth-subtitle');
@@ -19,6 +20,9 @@ const waitingMessage = el('auth-waiting-message');
 const retryRequestBtn = el('auth-retry-request');
 const toggleBtn = el('auth-toggle');
 const forgotBtn = el('auth-forgot');
+const approvalErrorMessage = el('auth-error-message');
+const approvalRetryBtn = el('auth-retry-check');
+const approvalLogoutBtn = el('auth-error-logout');
 
 let mode = 'login';
 let signupName = '';
@@ -133,93 +137,166 @@ retryRequestBtn.addEventListener('click', async () => {
   }
 });
 
-export function requireApproval() {
-  return new Promise((resolve) => {
+export function showApprovalError(error, onRetry) {
+  const detail = error && error.message ? error.message : 'The access check could not be completed.';
+  console.error('Access verification unavailable:', error);
+  approvalErrorMessage.textContent = 'We could not verify your access. Check your connection or try again. (' + detail + ')';
+  showView('error');
+  approvalRetryBtn.disabled = false;
+  approvalRetryBtn.onclick = async () => {
+    approvalRetryBtn.disabled = true;
+    try {
+      await onRetry();
+    } finally {
+      approvalRetryBtn.disabled = false;
+    }
+  };
+  approvalLogoutBtn.disabled = false;
+  approvalLogoutBtn.onclick = async () => {
+    approvalLogoutBtn.disabled = true;
+    try {
+      await auth.signOut();
+      passwordInput.value = '';
+      setMode('login');
+      showView('login');
+    } catch (signOutError) {
+      approvalErrorMessage.textContent = 'Could not log out. Check your connection and retry. ' + friendlyError(signOutError);
+    } finally {
+      approvalLogoutBtn.disabled = false;
+    }
+  };
+}
+
+export function requireApproval(timeoutMs = 9000) {
+  return new Promise((resolve, reject) => {
+    let authUnsubscribe = null;
     let stopWatching = () => {};
-    let unlocked = false;
+    let timeoutId = null;
+    let settled = false;
     let requestSent = false;
+
+    const clearTimeoutCheck = () => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const cleanup = () => {
+      clearTimeoutCheck();
+      stopWatching();
+      stopWatching = () => {};
+      if (authUnsubscribe) {
+        authUnsubscribe();
+        authUnsubscribe = null;
+      }
+    };
+
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error instanceof Error ? error : new Error('Firebase access verification failed.'));
+    };
+
+    const armTimeout = () => {
+      clearTimeoutCheck();
+      timeoutId = setTimeout(() => {
+        fail(new Error('Access verification timed out after ' + Math.round(timeoutMs / 1000) + ' seconds.'));
+      }, timeoutMs);
+    };
+
+    const finish = (user) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(user);
+    };
 
     setMode('login');
     showView('loading');
+    armTimeout();
 
-    auth.onAuthStateChanged((user) => {
-      stopWatching();
-      stopWatching = () => {};
-      requestSent = false;
+    try {
+      authUnsubscribe = auth.onAuthStateChanged((user) => {
+        if (settled) return;
+        stopWatching();
+        stopWatching = () => {};
+        requestSent = false;
 
-      if (!user) {
-        if (unlocked) {
-          location.reload();
-          return;
-        }
-        passwordInput.value = '';
-        showView('login');
-        return;
-      }
-
-      showView('loading');
-      const approvedRef = db.ref('approved/' + user.uid);
-      const rejectedRef = db.ref('rejected/' + user.uid);
-      let approvedLoaded = false;
-      let rejectedLoaded = false;
-      let isApproved = false;
-      let isRejected = false;
-
-      const onError = (error) => {
-        console.error('Access check failed:', error);
-        showView('login');
-        messageEl.textContent = 'Could not check access. Check your connection and database rules.';
-      };
-
-      const updateGate = () => {
-        if (!approvedLoaded || !rejectedLoaded) return;
-
-        if (isApproved) {
-          unlocked = true;
-          overlay.classList.add('hidden');
-          resolve(user);
-          return;
-        }
-        if (unlocked) {
-          location.reload();
-          return;
-        }
-        if (isRejected) {
-          showView('rejected');
+        if (!user) {
+          clearTimeoutCheck();
+          passwordInput.value = '';
+          showView('login');
           return;
         }
 
-        showView('waiting');
-        if (!requestSent) {
-          requestSent = true;
-          waitingMessage.textContent = 'Sending your access request…';
-          sendAccessRequest(user).then(() => {
-            waitingMessage.textContent = 'Your request has been sent. An administrator must approve access.';
-          }).catch((error) => {
-            requestSent = false;
-            console.error('Could not send access request:', error);
-            waitingMessage.textContent = 'Request could not be sent. Use the retry button.';
-          });
+        showView('loading');
+        armTimeout();
+        const approvedRef = db.ref('approved/' + user.uid);
+        const rejectedRef = db.ref('rejected/' + user.uid);
+        let approvedLoaded = false;
+        let rejectedLoaded = false;
+        let isApproved = false;
+        let isRejected = false;
+
+        const onError = (error) => fail(error);
+
+        const updateGate = () => {
+          if (settled || !approvedLoaded || !rejectedLoaded) return;
+
+          if (isApproved) {
+            overlay.classList.add('hidden');
+            finish(user);
+            return;
+          }
+
+          if (isRejected) {
+            showView('rejected');
+            return;
+          }
+
+          showView('waiting');
+          if (!requestSent) {
+            requestSent = true;
+            waitingMessage.textContent = 'Sending your access request…';
+            sendAccessRequest(user).then(() => {
+              waitingMessage.textContent = 'Your request has been sent. An administrator must approve access.';
+            }).catch((error) => {
+              requestSent = false;
+              console.error('Could not send access request:', error);
+              waitingMessage.textContent = 'Request could not be sent. Use the retry button.';
+            });
+          }
+        };
+
+        const onApproved = (snapshot) => {
+          if (settled) return;
+          isApproved = snapshot.val() === true;
+          approvedLoaded = true;
+          updateGate();
+        };
+
+        const onRejected = (snapshot) => {
+          if (settled) return;
+          isRejected = Boolean(snapshot.val());
+          rejectedLoaded = true;
+          updateGate();
+        };
+
+        try {
+          approvedRef.on('value', onApproved, onError);
+          rejectedRef.on('value', onRejected, onError);
+          stopWatching = () => {
+            approvedRef.off('value', onApproved);
+            rejectedRef.off('value', onRejected);
+          };
+        } catch (error) {
+          fail(error);
         }
-      };
-
-      const onApproved = (snapshot) => {
-        isApproved = snapshot.val() === true;
-        approvedLoaded = true;
-        updateGate();
-      };
-      const onRejected = (snapshot) => {
-        isRejected = Boolean(snapshot.val());
-        rejectedLoaded = true;
-        updateGate();
-      };
-
-      approvedRef.on('value', onApproved, onError);
-      rejectedRef.on('value', onRejected, onError);
-      stopWatching = () => {
-        approvedRef.off('value', onApproved);
-        rejectedRef.off('value', onRejected);
-      };
-    });
+      }, fail);
+    } catch (error) {
+      fail(error);
+    }
   });
 }
