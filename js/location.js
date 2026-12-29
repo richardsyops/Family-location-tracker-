@@ -176,7 +176,7 @@ async function pruneBreadcrumbs(uid) {
 
 async function initializeBreadcrumbs(uid) {
   const ref = db.ref('breadcrumbs/' + uid);
-  if (localStorage.getItem('family-tracker-breadcrumbs-enabled-' + uid) !== 'true') {
+  if (!isBreadcrumbsEnabled(uid)) {
     lastBreadcrumb = null;
     await ref.remove();
     return;
