@@ -53,7 +53,7 @@ Never put a VAPID private key, service-account JSON, Admin SDK credential or oth
 
 ### Optional movement breadcrumbs
 
-Movement history is off by default. A member can explicitly enable **Save my 24-hour movement trail** in the Family panel. When enabled, the tracker stores a breadcrumb only after at least 30 metres of movement and prunes entries older than 24 hours. A member can disable the setting to remove their stored breadcrumbs. Breadcrumbs are private to that member and administrators; they are not required for live location sharing.
+Movement history is off by default. A member can explicitly enable **Save my 24-hour movement trail** in the Family panel. When enabled, the tracker stores a breadcrumb only after at least 30 metres of movement and prunes entries older than 24 hours. A member can disable the setting to remove their stored breadcrumbs. Breadcrumbs are private to that member and administrators; they are not required for live location sharing. This feature also requires the committed `database.rules.json` breadcrumb rules to be deployed by an authorized Firebase administrator; until then, breadcrumb writes are rejected.
 
 ### First administrator setup (one-time)
 
@@ -87,4 +87,4 @@ See [the safety, security and release playbook](docs/SAFETY-AND-RELEASE-PLAYBOOK
 
 ## Development status
 
-Features on development branches are not production-ready until the documented tests pass and the required Firebase/hosting configuration has been reviewed. No live Firebase rules or functions should be deployed without explicit authorization.
+The static client is deployed from `main`. Firebase Realtime Database rules and Cloud Functions are separate release steps: the rules in this repository are not automatically deployed by Vercel. Do not deploy live rules or functions without explicit authorization.
