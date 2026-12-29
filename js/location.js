@@ -106,7 +106,6 @@ async function flushQueuedActions() {
       const confirmed = window.confirm(
         'An SOS was saved on this device while offline. Send it to your family now? It has not been sent yet.'
       );
-      if (!confirmed) window.dispatchEvent(new Event('family-tracker:sos-queue-cancelled'));
       return confirmed;
     }
   });
