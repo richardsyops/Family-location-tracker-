@@ -71,3 +71,16 @@ test('failed queued actions remain available for a later retry', async () => {
     assert.equal(getOfflineActionCount('user-a', 2000), 1);
   });
 });
+
+test('stale queued location fixes are discarded without being counted as synced', async () => {
+  await useStorage(async () => {
+    enqueueOfflineAction('user-a', 'location', { lat: 1, lng: 2 }, 1000);
+    let called = 0;
+    const sent = await flushOfflineActions('user-a', {
+      location: async () => { called += 1; return false; }
+    }, 2000);
+    assert.equal(called, 1);
+    assert.equal(sent, 0);
+    assert.equal(hasOfflineAction('user-a', 'location', 2000), false);
+  });
+});
