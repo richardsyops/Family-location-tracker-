@@ -65,7 +65,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".validate": "newData.hasChild('name') && (newData.hasChild('lat') === newData.hasChild('lng'))"
       }
     },
     "telemetry": {
@@ -92,7 +93,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".validate": "newData.hasChild('updatedAt')"
       }
     },
     "checkins": {
@@ -144,7 +146,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".validate": "newData.hasChildren(['name', 'lat', 'lng', 'radius', 'createdBy', 'createdAt'])"
       }
     },
     "pushTokens": {
