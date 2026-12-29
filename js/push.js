@@ -80,20 +80,22 @@ async function syncPushToken() {
 
   const tokenId = await hashToken(token);
   const tokenRef = db.ref('pushTokens/' + uid);
-  const snapshot = await tokenRef.once('value');
-  const existing = snapshot.val() || {};
-  const updates = {
-    [tokenId]: {
-      token,
-      updatedAt: firebase.database.ServerValue.TIMESTAMP
-    }
-  };
+  let previousTokenId = null;
+  try { previousTokenId = localStorage.getItem('family-tracker-push-token-id-' + uid); }
+  catch (error) { console.warn('Previous push token ID is unavailable:', error); }
 
-  // Replace obsolete tokens for this browser/account after the new token is stored.
-  Object.keys(existing).forEach((oldId) => {
-    if (oldId !== tokenId) updates[oldId] = null;
+  await tokenRef.child(tokenId).set({
+    token,
+    updatedAt: firebase.database.ServerValue.TIMESTAMP
   });
-  await tokenRef.update(updates);
+
+  // Remove only the token previously registered by this browser. Other devices
+  // using the same family account retain their own independent registrations.
+  if (previousTokenId && previousTokenId !== tokenId) {
+    await tokenRef.child(previousTokenId).remove();
+  }
+  try { localStorage.setItem('family-tracker-push-token-id-' + uid, tokenId); }
+  catch (error) { console.warn('Push token refresh marker could not be saved:', error); }
   setPushStatus('SOS notifications are enabled on this device.', 'success');
   return true;
 }
