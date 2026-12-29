@@ -44,3 +44,20 @@ test('location, telemetry and safe-zone numeric constraints are present', () => 
   assert.match(rules.telemetry.$uid.batteryLevel['.validate'], /100/);
   assert.match(rules.safeZones.$zoneId.radius['.validate'], /5000/);
 });
+
+test('breadcrumbs are private, self-writable and limited to a strict 24-hour schema', () => {
+  const node = rules.breadcrumbs.$uid;
+  assert.match(node['.read'], /auth.uid === \\$uid/);
+  assert.match(node['.write'], /auth.uid === \\$uid/);
+  assert.deepEqual(node['.indexOn'], ['recordedAt']);
+  assert.equal(node.$entryId.$other['.validate'], false);
+  assert.match(node.$entryId.recordedAt['.validate'], /86400000/);
+  assert.match(node.$entryId.lat['.validate'], /-90/);
+  assert.match(node.$entryId.lng['.validate'], /-180/);
+});
+
+test('check-in records require core fields and paired coordinates', () => {
+  assert.match(rules.checkins.$uid['.validate'], /hasChildren/);
+  assert.match(rules.checkins.$uid['.validate'], /hasChild\('lat'\)/);
+  assert.match(rules.checkins.$uid['.validate'], /hasChild\('lng'\)/);
+});
