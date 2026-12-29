@@ -42,7 +42,7 @@ export function initSos(user) {
 }
 
 function startHold(event) {
-  if (ownAlertActive || button.disabled || event.button > 0) return;
+  if (ownAlertActive || ownAlertQueued || button.disabled || event.button > 0) return;
   event.preventDefault();
   cancelHold();
   holdStarted = Date.now();
