@@ -26,6 +26,7 @@ let requestInFlight = false;
 let sharingActive = false;
 let pollGeneration = 0;
 const positionListeners = [];
+window.addEventListener('family-tracker:breadcrumb-preference-changed', () => { lastBreadcrumb = null; });
 
 function setStatus(message) {
   const status = document.getElementById('status-text');
