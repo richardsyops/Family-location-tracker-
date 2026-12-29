@@ -1,21 +1,21 @@
-// Time helpers used by the family list and map markers.
+// Time helpers. Used by the map (grey out offline people) and the sidebar ("5m ago").
+
+// No update in 90 seconds (about 6 missed heartbeats) = probably offline
 export const STALE_THRESHOLD_MS = 90 * 1000;
 
-function validTimestamp(timestamp) {
-  return typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp > 0;
-}
-
 export function isStale(timestamp) {
-  return !validTimestamp(timestamp) || (Date.now() - timestamp) > STALE_THRESHOLD_MS;
+  return !timestamp || (Date.now() - timestamp) > STALE_THRESHOLD_MS;
 }
 
+// 1700000000000 -> "just now", "5m ago", "3h ago", "2d ago"
 export function timeAgo(timestamp) {
-  if (!validTimestamp(timestamp)) return 'never';
-  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  if (!timestamp) return 'never';
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
   if (seconds < 60) return 'just now';
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return minutes + 'm ago';
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return hours + 'h ago';
-  return Math.floor(hours / 24) + 'd ago';
+  const days = Math.floor(hours / 24);
+  return days + 'd ago';
 }
