@@ -6,26 +6,26 @@ import {
   flushOfflineActions
 } from '../js/offline-queue.js';
 
-function useStorage(callback) {
+async function useStorage(callback) {
   const previous = globalThis.localStorage;
   const values = new Map();
   globalThis.localStorage = {
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem(key, value) { values.set(key, String(value)); }
   };
-  try { callback(); } finally {
+  try { return await callback(); } finally {
     if (previous === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previous;
   }
 }
 
 test('offline queue stores one latest action per user and type', () => {
-  useStorage(() => {
+  await useStorage(() => {
     assert.equal(enqueueOfflineAction('user-a', 'location', { lat: 1, lng: 2 }, 1000), true);
     assert.equal(enqueueOfflineAction('user-a', 'location', { lat: 3, lng: 4 }, 2000), true);
     assert.equal(enqueueOfflineAction('user-b', 'checkin', { status: 'safe' }, 2000), true);
-    assert.equal(getOfflineActionCount('user-a'), 1);
-    assert.equal(getOfflineActionCount('user-b'), 1);
+    assert.equal(getOfflineActionCount('user-a', 2000), 1);
+    assert.equal(getOfflineActionCount('user-b', 2000), 1);
     assert.equal(enqueueOfflineAction('../other', 'sos', {}, 2000), true);
     assert.equal(enqueueOfflineAction('user-a', 'unknown', {}, 2000), false);
   });
