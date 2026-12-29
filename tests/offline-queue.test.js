@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   enqueueOfflineAction,
   getOfflineActionCount,
+  hasOfflineAction,
   flushOfflineActions
 } from '../js/offline-queue.js';
 
@@ -56,7 +57,7 @@ test('offline SOS requires explicit confirmation before sending', async () => {
     }, 2000);
     assert.equal(first, 0);
     assert.equal(sent, false);
-    assert.equal(getOfflineActionCount('user-a'), 0);
+    assert.equal(getOfflineActionCount('user-a', 2000), 0);
   });
 });
 
