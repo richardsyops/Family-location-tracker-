@@ -11,6 +11,7 @@ const closeBtn = document.getElementById('sidebar-close');
 const editNameBtn = document.getElementById('edit-name-btn');
 const notificationBtn = document.getElementById('notification-enable-btn');
 const telemetry = document.getElementById('device-telemetry');
+const batteryWarning = document.getElementById('battery-warning');
 let pushEnabled = false;
 let battery = null;
 let latestTelemetry = { accuracy: null, speed: null };
@@ -43,6 +44,11 @@ function updateTelemetry() {
   telemetry.querySelector('[data-battery]').textContent = formatted.battery;
   telemetry.querySelector('[data-movement]').textContent = formatted.movement;
   telemetry.querySelector('[data-accuracy]').textContent = formatted.accuracy;
+  if (batteryWarning) {
+    const low = battery && battery.level <= 0.15 && !battery.charging;
+    batteryWarning.classList.toggle('hidden', !low);
+    batteryWarning.textContent = low ? 'Low battery · GPS updates are reduced to preserve power.' : '';
+  }
 }
 async function saveBattery() {
   const user = auth.currentUser;
@@ -183,6 +189,16 @@ export function updateSidebar(allLocations, myId, allTelemetry = window.__family
     status.className = 'member-status';
     status.textContent = person.sos ? 'SOS ACTIVE' : (Date.now() - Number(person.timestamp || 0) < 90000 ? 'Active' : 'Offline / idle');
     item.append(name, lastSeen, status);
+    if (id !== myId && Number.isFinite(person.lat) && Number.isFinite(person.lng)) {
+      const directions = document.createElement('a');
+      directions.className = 'member-directions';
+      directions.textContent = 'Get directions';
+      directions.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(person.lat + ',' + person.lng);
+      directions.target = '_blank';
+      directions.rel = 'noopener noreferrer';
+      directions.addEventListener('click', (event) => event.stopPropagation());
+      item.appendChild(directions);
+    }
     if (id === myId) item.dataset.own = 'true';
     if (person.sos) item.classList.add('sos');
     if (Number.isFinite(device.batteryLevel)) {
