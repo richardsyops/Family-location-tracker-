@@ -1,4 +1,5 @@
 import { db } from './firebase.js';
+import { enqueueOfflineAction } from './offline-queue.js';
 import { getLastPosition } from './location.js';
 import { getUserName } from './session.js';
 import { renderSafeZones } from './map.js';
@@ -44,8 +45,15 @@ async function createZone() {
 }
 async function checkIn() {
   if (!uid) return;
-  if (!navigator.onLine) { showToast('You are offline. Your check-in was not sent. Reconnect and try again.'); return; }
   const position = getLastPosition();
+  if (!navigator.onLine) {
+    enqueueOfflineAction(uid, 'checkin', {
+      name: getUserName(),
+      ...(position ? { lat: position.lat, lng: position.lng } : {})
+    });
+    showToast('Check-in saved on this device · not shared until connection returns.');
+    return;
+  }
   checkinButton.disabled = true;
   try {
     await db.ref('checkins/' + uid).set({
