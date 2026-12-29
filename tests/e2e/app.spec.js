@@ -12,6 +12,7 @@ test('application shell exposes the private tracker and core controls', async ({
   await expect(page.locator('#sos-btn')).toBeVisible();
   await expect(page.locator('#fit-family-btn')).toBeVisible();
   await expect(page.locator('#sidebar-toggle')).toBeVisible();
+  await expect(page.locator('#breadcrumb-opt-in')).not.toBeChecked();
 });
 
 test('map controls fit the desktop or mobile viewport without horizontal overflow', async ({ page }) => {
