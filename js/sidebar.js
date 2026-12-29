@@ -151,6 +151,7 @@ export function initSidebar() {
         alert('This browser could not save the privacy setting. Movement history remains off.');
         return;
       }
+      window.dispatchEvent(new Event('family-tracker:breadcrumb-preference-changed'));
       if (!breadcrumbToggle.checked) {
         try { await db.ref('breadcrumbs/' + currentUser.uid).remove(); }
         catch (error) { console.warn('Movement history deletion will retry when connected:', error); }
