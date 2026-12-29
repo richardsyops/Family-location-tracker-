@@ -28,6 +28,7 @@
     <button id="sidebar-toggle" class="glass-control" type="button" aria-controls="sidebar" aria-expanded="false">☰ Family</button>
     <button id="theme-toggle" class="glass-control icon-control" type="button" aria-label="Switch map theme">☾</button>
     <button id="locate-btn" class="glass-control icon-control" type="button" aria-label="Locate me">◎</button>
+    <button id="fit-family-btn" class="glass-control compact-control" type="button" aria-label="Fit all family members on map">Fit family</button>
     <button id="wake-lock-btn" class="glass-control compact-control" type="button" aria-pressed="false">Keep awake</button>
     <button id="admin-toggle" class="glass-control hidden" type="button" aria-controls="admin-panel" aria-expanded="false">Admin</button>
   </div>
@@ -40,6 +41,7 @@
   <div class="sidebar-heading"><div><p class="panel-kicker">YOUR CIRCLE</p><h2>Family</h2></div><button id="sidebar-close" type="button" aria-label="Close family panel">×</button></div>
   <button id="edit-name-btn" class="panel-action" type="button">✏️ Edit my name</button>
   <div id="device-telemetry" class="telemetry-grid"><div><span>Battery</span><strong>Checking…</strong></div><div><span>Movement</span><strong>Waiting for GPS</strong></div><div><span>GPS accuracy</span><strong>—</strong></div><div><span>Area</span><strong>Waiting for location</strong></div></div>
+  <div id="battery-warning" class="battery-warning hidden" role="status" aria-live="polite"></div>
   <button id="notification-enable-btn" class="panel-action" type="button">Enable SOS notifications</button>
   <button id="checkin-btn" class="panel-action checkin-action" type="button">📍 Check in safely</button>
   <div class="section-heading"><h3>Family members</h3><span id="member-count">0</span></div>
