@@ -1,9 +1,31 @@
-/* One root-scope worker serves both the offline shell and Firebase Messaging. */
+const APP_URL = 'https://family-location-tracker.vercel.app/';
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  let target = APP_URL;
+  try {
+    const candidate = new URL(event.notification.data?.url || APP_URL);
+    if (candidate.origin === new URL(APP_URL).origin) target = candidate.href;
+  } catch (error) { /* Keep the fixed production destination. */ }
+
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if (client.url.startsWith(new URL(APP_URL).origin)) {
+        if ('navigate' in client) await client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  })());
+});
+
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
+/* One root-scope worker serves both the offline shell and Firebase Messaging. */
+
 const CACHE_NAME = 'family-tracker-shell-v4';
-const APP_URL = 'https://family-location-tracker.vercel.app/';
 const APP_FILES = [
   './','./index.html','./manifest.webmanifest','./css/base.css','./css/map.css','./css/sidebar.css','./css/auth.css','./css/admin.css','./css/pwa.css',
   './js/main.js','./js/offline-queue.js','./js/pwa.js','./js/auth.js','./js/admin.js','./js/config.js','./js/firebase.js','./js/location.js','./js/map.js','./js/push.js','./js/session.js','./js/sidebar.js','./js/sos.js','./js/safety.js','./js/utils/geo.js','./js/utils/location.js','./js/utils/time.js','./js/utils/safety.js','./icons/icon-192.svg','./icons/icon-512.svg'
@@ -71,25 +93,5 @@ self.addEventListener('fetch', (event) => {
       if (response.ok) (await caches.open(CACHE_NAME)).put(request, response.clone());
       return response;
     } catch (error) { return new Response('', { status: 503, statusText: 'Offline' }); }
-  })());
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  let target = APP_URL;
-  try {
-    const candidate = new URL(event.notification.data?.url || APP_URL);
-    if (candidate.origin === new URL(APP_URL).origin) target = candidate.href;
-  } catch (error) { /* Keep the fixed production destination. */ }
-
-  event.waitUntil((async () => {
-    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of clients) {
-      if (client.url.startsWith(new URL(APP_URL).origin)) {
-        if ('navigate' in client) await client.navigate(target);
-        return client.focus();
-      }
-    }
-    return self.clients.openWindow(target);
   })());
 });
