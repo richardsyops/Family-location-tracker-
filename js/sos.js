@@ -2,7 +2,7 @@ import { db } from './firebase.js';
 import { getUserName } from './session.js';
 import { getLastPosition } from './location.js';
 import { getSosHoldState } from './utils/safety.js';
-import { enqueueOfflineAction, removeOfflineAction } from './offline-queue.js';
+import { enqueueOfflineAction, removeOfflineAction, hasOfflineAction } from './offline-queue.js';
 
 const button = document.getElementById('sos-btn');
 const label = document.getElementById('sos-label');
@@ -19,6 +19,7 @@ let ignoreNextClick = false;
 
 export function initSos(user) {
   currentUid = user.uid;
+  ownAlertQueued = hasOfflineAction(currentUid, 'sos');
   window.addEventListener('family-tracker:sos-queue-cancelled', () => {
     ownAlertQueued = false;
     renderOwnButton();
@@ -79,12 +80,14 @@ async function activateSos() {
   if (!currentUid || ownAlertActive) return;
   if (!navigator.onLine) {
     const position = getLastPosition();
-    enqueueOfflineAction(currentUid, 'sos', {
+    const saved = enqueueOfflineAction(currentUid, 'sos', {
       name: getUserName(),
       ...(position ? { lat: position.lat, lng: position.lng } : {})
     });
-    ownAlertQueued = true;
+    ownAlertQueued = saved;
+    label.textContent = saved ? 'SOS SAVED OFFLINE · CANCEL' : 'OFFLINE · SOS NOT SAVED';
     renderOwnButton();
+    if (!saved) label.textContent = 'OFFLINE · SOS NOT SAVED';
     return;
   }
   button.disabled = true;
