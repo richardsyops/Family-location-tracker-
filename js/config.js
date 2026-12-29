@@ -12,4 +12,4 @@ export const firebaseConfig = {
 
 // Set this to the Web Push certificate's PUBLIC VAPID key from Firebase Console.
 // Leave empty until Web Push has been configured. Never put a private key here.
-export const firebaseMessagingVapidKey = '';
+export const firebaseMessagingVapidKey = 'BMtgcAWHJobMBIigHd9sFGVOXAQxud0q554_pyIZ3STUdWbYwxV276B1n2-tlUZpg0uXQw0B4av1Uf-8G0X6fu8';
